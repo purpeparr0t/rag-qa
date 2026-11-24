@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+
+# large or regenerable artefacts
+data/raw/
+data/index/
+*.faiss
+*.npy
+results/**/*.tmp
+
+# keep split ID lists and result JSONL files in git (reproducibility)
+!data/splits/

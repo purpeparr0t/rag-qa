@@ -1,0 +1,33 @@
+# RAG QA - ITCIS714 project. Direct dependencies, pinned 24 Nov 2026.
+# Target interpreter: Python 3.14 on both laptops (Windows 11 i7 / MacBook Air M2).
+# After the first clean install on EACH machine, also save the full resolved set:
+#   pip freeze > requirements-lock-<windows|mac>.txt   and commit it.
+
+# --- core numerics / data ---
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.1
+tqdm==4.70.1
+datasets==5.2.0          # only used to fetch SQuAD v1.1; raw JSON also works
+
+# --- retrieval (Track R) ---
+rank-bm25==0.2.2
+faiss-cpu==1.16.0
+sentence-transformers==6.3.0   # all-MiniLM-L6-v2
+
+# --- generation (Track G) ---
+torch==2.15.0            # CPU build is enough; on Windows install from the CPU index (see README)
+transformers==5.24.0     # Flan-T5-base / small
+sentencepiece==0.2.3     # T5 tokenizer
+
+# --- orchestration (thin wrapper only; evaluation stays outside) ---
+langchain-core==1.8.4
+langchain-community==0.4.2     # FAISS vector store
+langchain-huggingface==1.3.0   # HuggingFaceEmbeddings
+
+# --- demo / tests ---
+gradio==6.32.0
+pytest==9.2.0
+
+# --- optional stretch (RQ4, only if go on 7 Dec) ---
+# ollama==0.6.3
