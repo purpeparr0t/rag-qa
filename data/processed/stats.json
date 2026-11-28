@@ -1,0 +1,50 @@
+{
+  "articles": {
+    "train": 442,
+    "dev": 48
+  },
+  "paragraphs": {
+    "train": 18896,
+    "dev": 2067
+  },
+  "questions": {
+    "dev": 10570
+  },
+  "answers_checked": 34726,
+  "documents": 490,
+  "splits": {
+    "retrieval_tune": 1000,
+    "answer_tune": 200,
+    "test": 500
+  },
+  "seed": 20261124,
+  "chunking": [
+    {
+      "chunk_words": 50,
+      "overlap": 0.2,
+      "stride": 40,
+      "n_chunks": 61546,
+      "mean_words": 50.0,
+      "questions_uncoverable": 4,
+      "uncoverable_rate": 0.0004
+    },
+    {
+      "chunk_words": 100,
+      "overlap": 0.2,
+      "stride": 80,
+      "n_chunks": 30835,
+      "mean_words": 100.0,
+      "questions_uncoverable": 0,
+      "uncoverable_rate": 0.0
+    },
+    {
+      "chunk_words": 150,
+      "overlap": 0.2,
+      "stride": 120,
+      "n_chunks": 20601,
+      "mean_words": 150.0,
+      "questions_uncoverable": 0,
+      "uncoverable_rate": 0.0
+    }
+  ]
+}
