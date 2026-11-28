@@ -1,16 +1,18 @@
 """SQuAD v1.1 loading, document merge with answer offsets, fixed splits, and chunking.
 
-Track R (retrieval and data). Proposal v3, sections 4 and 5.1.
+Track R (retrieval and data). Proposal v3, sections 4 and 5.1. Records follow schema v1
+(ragqa/schema.py): Question and Chunk.
 
 Pipeline:
     raw SQuAD JSON (train + dev)
-      -> documents: one per article, paragraphs joined with PARA_SEP
-      -> questions: dev questions only, gold answers re-based to document offsets
+      -> documents: one per article, paragraphs joined with PARA_SEP; doc_id = article title
+      -> questions: dev questions only, gold answer offsets re-based to the merged document
       -> splits: retrieval-tune / answer-tune / test, fixed with SEED, saved as ID lists
-      -> chunks: N-word windows with 20% overlap; each chunk lists the question IDs
-                 whose gold answer span it fully covers (span-based hit, proposal section 7)
+      -> chunks: N-word windows with 20% overlap; covers_qids lists the questions whose gold
+                 answer span lies fully inside the chunk (span-based hit, proposal section 7)
 
-Everything is plain dicts so the output can be written as JSONL and read by either track.
+Documents are not a schema type (they never cross the track boundary); they are plain
+dicts {doc_id, title, squad_split, text}.
 """
 
 from __future__ import annotations
@@ -21,6 +23,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
+
+from .schema import Chunk, Question
 
 PARA_SEP = "\n\n"
 _WORD = re.compile(r"\S+")
@@ -42,33 +46,32 @@ def load_squad(path: str | Path) -> list[dict]:
     return data["data"]
 
 
-def _doc_id(source: str, idx: int) -> str:
-    return f"{source}-{idx:04d}"
-
-
 def build_documents_and_questions(
     articles_by_source: dict[str, list[dict]],
     question_sources: Iterable[str] = ("dev",),
-) -> tuple[list[dict], list[dict], dict]:
+) -> tuple[list[dict], list[Question], dict]:
     """Merge each article's paragraphs into one document and re-base answer offsets.
 
     articles_by_source: e.g. {"train": [...], "dev": [...]}
-    question_sources: which sources contribute evaluation questions (proposal: dev only).
+    question_sources: which SQuAD files contribute evaluation questions (proposal: dev only).
 
     Returns (documents, questions, stats).
-      document: {doc_id, title, source, text}
-      question: {qid, question, doc_id, answers: [{text, start, end}]}
-        start/end are character offsets into the document text (end exclusive).
-    Raises ValueError if any re-based answer does not match the document text.
+    Raises ValueError if article titles are not unique or any re-based answer does not
+    match the document text.
     """
     question_sources = set(question_sources)
-    documents, questions = [], []
+    documents: list[dict] = []
+    questions: list[Question] = []
     stats = {"articles": {}, "paragraphs": {}, "questions": {}, "answers_checked": 0}
+    seen_titles: set[str] = set()
 
     for source, articles in articles_by_source.items():
-        n_par = 0
-        for a_idx, article in enumerate(articles):
-            doc_id = _doc_id(source, a_idx)
+        n_par = n_q = 0
+        for article in articles:
+            doc_id = article["title"]
+            if doc_id in seen_titles:
+                raise ValueError(f"duplicate article title: {doc_id!r}")
+            seen_titles.add(doc_id)
             parts, offset = [], 0
             for p_idx, para in enumerate(article["paragraphs"]):
                 if p_idx > 0:
@@ -79,45 +82,46 @@ def build_documents_and_questions(
                 n_par += 1
                 if source in question_sources:
                     for qa in para["qas"]:
-                        answers = []
-                        for ans in qa["answers"]:
-                            s = offset + ans["answer_start"]
-                            e = s + len(ans["text"])
-                            answers.append({"text": ans["text"], "start": s, "end": e})
-                        questions.append({
-                            "qid": qa["id"],
-                            "question": qa["question"],
-                            "doc_id": doc_id,
-                            "answers": answers,
-                        })
+                        questions.append(Question(
+                            qid=qa["id"],
+                            question=qa["question"],
+                            answers=[a["text"] for a in qa["answers"]],
+                            answer_starts=[offset + a["answer_start"] for a in qa["answers"]],
+                            doc_id=doc_id,
+                            source="squad",
+                        ))
+                        n_q += 1
                 offset += len(ctx)
-            text = "".join(parts)
             documents.append({
                 "doc_id": doc_id,
                 "title": article["title"],
-                "source": source,
-                "text": text,
+                "squad_split": source,
+                "text": "".join(parts),
             })
         stats["articles"][source] = len(articles)
         stats["paragraphs"][source] = n_par
+        if source in question_sources:
+            stats["questions"][source] = n_q
 
     # Verify every re-based span against the merged text.
     doc_text = {d["doc_id"]: d["text"] for d in documents}
     bad = []
     for q in questions:
-        t = doc_text[q["doc_id"]]
-        for a in q["answers"]:
+        t = doc_text[q.doc_id]
+        for ans, s in zip(q.answers, q.answer_starts):
             stats["answers_checked"] += 1
-            if t[a["start"]:a["end"]] != a["text"]:
-                bad.append((q["qid"], a["text"], t[a["start"]:a["end"]]))
+            if t[s:s + len(ans)] != ans:
+                bad.append((q.qid, ans, t[s:s + len(ans)]))
     if bad:
         raise ValueError(f"{len(bad)} answer spans do not match after merge, e.g. {bad[:3]}")
 
-    for src in question_sources:
-        stats["questions"][src] = sum(
-            1 for q in questions if q["doc_id"].startswith(src + "-"))
     stats["documents"] = len(documents)
     return documents, questions, stats
+
+
+def gold_spans(q: Question) -> list[tuple[int, int]]:
+    """(start, end) character spans of all accepted answers, end exclusive."""
+    return [(s, s + len(a)) for a, s in zip(q.answers, q.answer_starts)]
 
 
 # ---------------------------------------------------------------------------
@@ -162,11 +166,10 @@ class ChunkConfig:
         return max(1, self.words - round(self.words * self.overlap))
 
 
-def chunk_document(doc: dict, cfg: ChunkConfig) -> list[dict]:
+def chunk_document(doc: dict, cfg: ChunkConfig) -> list[Chunk]:
     """Cut one document into word windows; chunk text is the exact source slice.
 
-    chunk: {chunk_id, doc_id, title, start, end, n_words, text}
-    start/end are character offsets into the document (end exclusive).
+    start_char/end_char are offsets into the merged document (end exclusive).
     The final window is always included so the tail of the document is covered.
     """
     text = doc["text"]
@@ -181,35 +184,34 @@ def chunk_document(doc: dict, cfg: ChunkConfig) -> list[dict]:
     for i, w0 in enumerate(starts):
         w1 = min(w0 + cfg.words, len(words))
         cs, ce = words[w0][0], words[w1 - 1][1]
-        chunks.append({
-            "chunk_id": f"{doc['doc_id']}-n{cfg.words}-{i:04d}",
-            "doc_id": doc["doc_id"],
-            "title": doc["title"],
-            "start": cs,
-            "end": ce,
-            "n_words": w1 - w0,
-            "text": text[cs:ce],
-        })
+        chunks.append(Chunk(
+            chunk_id=f"{doc['doc_id']}::{cfg.words}::{i}",
+            doc_id=doc["doc_id"],
+            chunk_size=cfg.words,
+            text=text[cs:ce],
+            start_char=cs,
+            end_char=ce,
+            n_words=w1 - w0,
+        ))
     return chunks
 
 
-def attach_gold_coverage(chunks: list[dict], questions: list[dict]) -> None:
-    """Add `covers`: question IDs with at least one gold span fully inside the chunk.
+def attach_gold_coverage(chunks: list[Chunk], questions: list[Question]) -> None:
+    """Fill covers_qids: questions with at least one gold span fully inside the chunk.
 
     This is the strict hit definition (proposal section 7). Modifies chunks in place.
     """
-    by_doc: dict[str, list[dict]] = {}
+    by_doc: dict[str, list[tuple[str, list[tuple[int, int]]]]] = {}
     for q in questions:
-        by_doc.setdefault(q["doc_id"], []).append(q)
+        by_doc.setdefault(q.doc_id, []).append((q.qid, gold_spans(q)))
     for ch in chunks:
-        covers = []
-        for q in by_doc.get(ch["doc_id"], []):
-            if any(ch["start"] <= a["start"] and a["end"] <= ch["end"] for a in q["answers"]):
-                covers.append(q["qid"])
-        ch["covers"] = covers
+        ch.covers_qids = [
+            qid for qid, spans in by_doc.get(ch.doc_id, [])
+            if any(ch.start_char <= s and e <= ch.end_char for s, e in spans)
+        ]
 
 
-def chunk_corpus(documents: list[dict], questions: list[dict], cfg: ChunkConfig) -> tuple[list[dict], dict]:
+def chunk_corpus(documents: list[dict], questions: list[Question], cfg: ChunkConfig) -> tuple[list[Chunk], dict]:
     """Chunk every document and attach gold coverage. Returns (chunks, stats).
 
     stats include the share of questions whose answer is covered by no chunk at all,
@@ -217,14 +219,14 @@ def chunk_corpus(documents: list[dict], questions: list[dict], cfg: ChunkConfig)
     """
     chunks = [c for d in documents for c in chunk_document(d, cfg)]
     attach_gold_coverage(chunks, questions)
-    covered = {qid for c in chunks for qid in c["covers"]}
+    covered = {qid for c in chunks for qid in c.covers_qids}
     n_q = len(questions)
     stats = {
         "chunk_words": cfg.words,
         "overlap": cfg.overlap,
         "stride": cfg.stride,
         "n_chunks": len(chunks),
-        "mean_words": round(sum(c["n_words"] for c in chunks) / max(1, len(chunks)), 1),
+        "mean_words": round(sum(c.n_words for c in chunks) / max(1, len(chunks)), 1),
         "questions_uncoverable": n_q - len(covered),
         "uncoverable_rate": round((n_q - len(covered)) / max(1, n_q), 4),
     }
@@ -232,21 +234,8 @@ def chunk_corpus(documents: list[dict], questions: list[dict], cfg: ChunkConfig)
 
 
 # ---------------------------------------------------------------------------
-# I/O helpers
+# Split-file helpers (JSONL helpers live in schema.py)
 # ---------------------------------------------------------------------------
-
-def write_jsonl(rows: Iterable[dict], path: str | Path) -> None:
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        for r in rows:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
-
-
-def read_jsonl(path: str | Path) -> list[dict]:
-    with open(path, encoding="utf-8") as f:
-        return [json.loads(line) for line in f if line.strip()]
-
 
 def write_ids(ids: list[str], path: str | Path) -> None:
     path = Path(path)

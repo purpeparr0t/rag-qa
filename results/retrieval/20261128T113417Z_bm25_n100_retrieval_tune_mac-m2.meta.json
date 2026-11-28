@@ -1,0 +1,37 @@
+{
+  "meta": {
+    "run_id": "20261128T113417Z_bm25_n100_retrieval_tune_mac-m2",
+    "created_utc": "20261128T113417Z",
+    "machine": "mac-m2",
+    "backend": "numpy-cpu",
+    "question_set": "retrieval_tune",
+    "config": {
+      "retriever": "bm25",
+      "chunk_size": 100,
+      "k1": 0.4,
+      "b": 1.0,
+      "depth": 10,
+      "tokenizer": "lower+\\w+ minus stop words, no stemming"
+    },
+    "versions": {
+      "python": "3.14.10",
+      "numpy": "2.5.5",
+      "git": "372faa7"
+    },
+    "seed": 20261124,
+    "schema_version": 1
+  },
+  "metrics": {
+    "recall@1": 0.685,
+    "recall@3": 0.824,
+    "recall@5": 0.854,
+    "recall@10": 0.899,
+    "mrr": 0.7608242063492063,
+    "ndcg@10": 0.764962734797706,
+    "lenient_recall@1": 0.706,
+    "lenient_recall@3": 0.835,
+    "lenient_recall@5": 0.866,
+    "lenient_recall@10": 0.907
+  },
+  "ms_per_question": 0.6393560409778729
+}
