@@ -6,6 +6,9 @@ Single run (writes RetrievalRecords + RunMeta, prints metrics):
 Sweep BM25 k1 x b for each chunk size on the retrieval-tune set (metrics only, CSV):
     python scripts/run_retrieval.py --retriever bm25 --sweep --chunk-size 50 100 150
 
+Dense (MiniLM + FAISS); chunk vectors are cached in data/processed/emb_n{N}_<model>.npy:
+    python scripts/run_retrieval.py --retriever dense --chunk-size 50 100 150
+
 Inputs: data/processed/{questions_dev,chunks_n{N}}.jsonl (from prepare_squad.py) and
 data/splits/<split>.txt. The test split is refused unless --allow-test is given: only the
 pre-registered list in the decision log may be run on it, once.
@@ -81,7 +84,10 @@ def fmt(m: dict) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--retriever", choices=["bm25"], default="bm25")
+    ap.add_argument("--retriever", choices=["bm25", "dense"], default="bm25")
+    ap.add_argument("--model", default=None, help="dense: sentence-transformers model id or path")
+    ap.add_argument("--device", default="cpu", help="dense: cpu (default) or mps / cuda")
+    ap.add_argument("--batch-size", type=int, default=64, help="dense: encoding batch size")
     ap.add_argument("--chunk-size", type=int, nargs="+", default=[100])
     ap.add_argument("--split", default="retrieval_tune",
                     choices=["retrieval_tune", "answer_tune", "test"])
@@ -100,6 +106,10 @@ def main() -> int:
 
     if args.split == "test" and not args.allow_test:
         ap.error("the test split is locked; run only the pre-registered list, with --allow-test")
+    if args.sweep and args.retriever != "bm25":
+        ap.error("--sweep is for BM25 only (dense has no parameters to tune)")
+    if args.retriever == "bm25" and (args.model or args.device != "cpu"):
+        ap.error("--model / --device apply to the dense retriever only")
     if args.sweep and args.split != "retrieval_tune":
         ap.error("sweeps run on the retrieval_tune split only")
 
@@ -107,6 +117,21 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     versions = {"python": platform.python_version(), "numpy": np.__version__, "git": git_commit()}
+    encoder = None
+    if args.retriever == "dense":
+        import faiss
+        import sentence_transformers
+        import torch
+
+        from ragqa.retrievers.dense import DEFAULT_MODEL, SentenceTransformerEncoder
+
+        encoder = SentenceTransformerEncoder(args.model or DEFAULT_MODEL, device=args.device,
+                                             batch_size=args.batch_size)
+        versions.update({"torch": torch.__version__, "faiss": faiss.__version__,
+                         "sentence_transformers": sentence_transformers.__version__,
+                         "torch_threads": torch.get_num_threads()})
+        print(f"model={encoder.model_id}  revision={encoder.revision}  device={args.device}  "
+              f"max_seq_length={encoder.max_seq_length}  torch_threads={torch.get_num_threads()}")
     print(f"machine={args.machine}  split={args.split}  git={versions['git']}")
 
     sweep_rows = []
@@ -114,9 +139,24 @@ def main() -> int:
         questions, chunks = load(processed, splits, args.split, n)
         rel = relevant_map(chunks)
         t0 = time.perf_counter()
-        bm25 = BM25Retriever(chunks, k1=args.k1, b=args.b)
-        print(f"\nN={n}: {len(chunks)} chunks, {len(questions)} questions, "
-              f"index built in {time.perf_counter() - t0:.1f}s")
+        if args.retriever == "dense":
+            from ragqa.retrievers.dense import DenseRetriever
+
+            print(f"\nN={n}: {len(chunks)} chunks, {len(questions)} questions -- "
+                  "encoding chunks (cached after the first run) ...", flush=True)
+            retriever = DenseRetriever.from_chunks(chunks, encoder, cache_dir=processed,
+                                                   tag=f"n{n}", show_progress=True)
+            tr = retriever.build_info["truncation"]
+            print(f"  index ready in {time.perf_counter() - t0:.1f}s "
+                  f"(cache {retriever.build_info['cache']}); chunks over "
+                  f"{tr['max_seq_length']} word-pieces: {tr['n_truncated']} "
+                  f"({tr['truncation_rate']:.2%}); tokens mean {tr['tokens_mean']}, "
+                  f"p95 {tr['tokens_p95']}, max {tr['tokens_max']}")
+        else:
+            retriever = BM25Retriever(chunks, k1=args.k1, b=args.b)
+            print(f"\nN={n}: {len(chunks)} chunks, {len(questions)} questions, "
+                  f"index built in {time.perf_counter() - t0:.1f}s")
+        bm25 = retriever  # name kept for the sweep code below (BM25 only)
 
         if args.sweep:
             best = None
@@ -142,7 +182,7 @@ def main() -> int:
         run_id = f"{stamp}_{args.retriever}_n{n}_{args.split}_{args.machine}"
         records, rows, t0 = [], [], time.perf_counter()
         for q in questions:
-            ps = bm25.retrieve(q.question, DEPTH)
+            ps = retriever.retrieve(q.question, DEPTH)
             pids = [p["passage_id"] for p in ps]
             relevant = rel.get(q.qid, set())
             records.append(RetrievalRecord(
@@ -158,12 +198,18 @@ def main() -> int:
             [r.lenient_hit_rank is not None and r.lenient_hit_rank <= k for r in records]))
             for k in RECALL_KS}
         write_jsonl(out / f"{run_id}.jsonl", records)
+        if args.retriever == "dense":
+            backend = f"torch-{args.device}+faiss-flatip"
+            config = {"retriever": "dense", "chunk_size": n, "depth": DEPTH,
+                      "model": encoder.model_id, "revision": encoder.revision,
+                      "normalized": True, "truncation": retriever.build_info["truncation"]}
+        else:
+            backend = "numpy-cpu"
+            config = {"retriever": "bm25", "chunk_size": n, "k1": retriever.k1, "b": retriever.b,
+                      "depth": DEPTH, "tokenizer": "lower+\\w+ minus stop words, no stemming"}
         meta = RunMeta(
-            run_id=run_id, created_utc=stamp, machine=args.machine, backend="numpy-cpu",
-            question_set=args.split,
-            config={"retriever": args.retriever, "chunk_size": n, "k1": bm25.k1, "b": bm25.b,
-                    "depth": DEPTH, "tokenizer": "lower+\\w+ minus stop words, no stemming"},
-            versions=versions, seed=SEED,
+            run_id=run_id, created_utc=stamp, machine=args.machine, backend=backend,
+            question_set=args.split, config=config, versions=versions, seed=SEED,
         )
         summary = {"meta": meta.__dict__, "metrics": {**m, **lenient}, "ms_per_question": ms}
         (out / f"{run_id}.meta.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")

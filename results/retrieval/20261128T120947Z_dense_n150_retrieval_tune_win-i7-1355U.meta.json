@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "run_id": "20261128T120947Z_dense_n150_retrieval_tune_win-i7-1355U",
+    "created_utc": "20261128T120947Z",
+    "machine": "win-i7-1355U",
+    "backend": "torch-cpu+faiss-flatip",
+    "question_set": "retrieval_tune",
+    "config": {
+      "retriever": "dense",
+      "chunk_size": 150,
+      "depth": 10,
+      "model": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "normalized": true,
+      "truncation": {
+        "max_seq_length": 256,
+        "n_texts": 20601,
+        "n_truncated": 210,
+        "truncation_rate": 0.0102,
+        "tokens_mean": 197.0,
+        "tokens_p95": 228,
+        "tokens_max": 530
+      }
+    },
+    "versions": {
+      "python": "3.14.10",
+      "numpy": "2.5.5",
+      "git": "59d02cd",
+      "torch": "2.15.0+cpu",
+      "faiss": "1.16.0",
+      "sentence_transformers": "6.3.0",
+      "torch_threads": 10
+    },
+    "seed": 20261124,
+    "schema_version": 1
+  },
+  "metrics": {
+    "recall@1": 0.457,
+    "recall@3": 0.645,
+    "recall@5": 0.712,
+    "recall@10": 0.801,
+    "mrr": 0.5648130952380952,
+    "ndcg@10": 0.5958715296870004,
+    "lenient_recall@1": 0.514,
+    "lenient_recall@3": 0.694,
+    "lenient_recall@5": 0.755,
+    "lenient_recall@10": 0.824
+  },
+  "ms_per_question": 17.49837159999879
+}
