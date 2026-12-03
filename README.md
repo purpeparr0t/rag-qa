@@ -28,9 +28,10 @@ ragqa/
   interface.py     Retriever / Generator protocols, build_context()
   metrics.py       SQuAD EM, F1, containment
   env.py           machine / backend / version capture for table headers
-  retrievers/      Track R: stub.py now; bm25.py, dense.py, hybrid.py next
+  retrievers/      Track R: bm25.py, dense.py, hybrid.py (RRF), load.py (tuned settings)
+  lc_pipeline.py   LangChain wrapper (demo/CLI only; evaluation never imports it)
   generators/      Track G: stub.py now; flan_t5.py next
-scripts/           check_env.py, smoke_pipeline.py; later: make_splits, build_index, run_*
+scripts/           prepare_squad.py, run_retrieval.py, ask.py (LangChain CLI), check_env.py, smoke_pipeline.py
 data/splits/       question-ID lists (committed)
 results/           one folder per experiment: <run_id>.predictions.jsonl + .meta.jsonl
 docs/              INTERFACE.md, DECISIONS.md

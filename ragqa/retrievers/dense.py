@@ -141,10 +141,10 @@ class DenseRetriever:
     def name(self) -> str:
         return f"dense({_slug(self.encoder.model_id)})"
 
-    @classmethod
-    def from_chunks(cls, chunks: Iterable[Chunk | dict], encoder: Encoder,
-                    cache_dir: str | Path | None = None, tag: str = "",
-                    show_progress: bool = False) -> "DenseRetriever":
+    @staticmethod
+    def _part(chunks: Iterable[Chunk | dict], encoder: Encoder, cache_dir: str | Path | None,
+              tag: str, show_progress: bool) -> tuple[list[str], list[str], np.ndarray, dict]:
+        """ids, texts, vectors and build info for one cached block of chunks."""
         ids, texts = [], []
         for ch in chunks:
             ids.append(ch.chunk_id if isinstance(ch, Chunk) else ch["chunk_id"])
@@ -160,8 +160,7 @@ class DenseRetriever:
                 meta = json.loads(meta_path.read_text(encoding="utf-8"))
                 if (meta.get("content_sha256") == digest and meta.get("model") == encoder.model_id
                         and meta.get("revision") == encoder.revision):
-                    vecs = np.load(npy)
-                    return cls(ids, texts, vecs, encoder, {**meta, "cache": "hit"})
+                    return ids, texts, np.load(npy), {**meta, "cache": "hit"}
 
         trunc = truncation_stats(encoder, texts)
         vecs = encoder.encode(texts, show_progress=show_progress) if show_progress \
@@ -172,7 +171,50 @@ class DenseRetriever:
             npy.parent.mkdir(parents=True, exist_ok=True)
             np.save(npy, vecs)
             meta_path.write_text(json.dumps(info, indent=2), encoding="utf-8")
-        return cls(ids, texts, vecs, encoder, {**info, "cache": "miss"})
+        return ids, texts, vecs, {**info, "cache": "miss"}
+
+    @classmethod
+    def from_chunks(cls, chunks: Iterable[Chunk | dict], encoder: Encoder,
+                    cache_dir: str | Path | None = None, tag: str = "",
+                    show_progress: bool = False) -> "DenseRetriever":
+        ids, texts, vecs, info = cls._part(chunks, encoder, cache_dir, tag, show_progress)
+        return cls(ids, texts, vecs, encoder, info)
+
+    @classmethod
+    def from_parts(cls, parts: Sequence[tuple[Iterable[Chunk | dict], str]], encoder: Encoder,
+                   cache_dir: str | Path | None = None,
+                   show_progress: bool = False) -> "DenseRetriever":
+        """One index over several separately cached blocks, e.g. [(squad, "n100"),
+        (own, "own_n100")]: adding the own corpus re-encodes only the own chunks.
+
+        build_info["parts"] holds each block's info; build_info["truncation"] combines them
+        (tokens_p95 is the largest block p95, labelled as such).
+        """
+        all_ids, all_texts, blocks, infos = [], [], [], []
+        for chunks, tag in parts:
+            ids, texts, vecs, info = cls._part(chunks, encoder, cache_dir, tag, show_progress)
+            all_ids += ids
+            all_texts += texts
+            blocks.append(vecs)
+            infos.append({**info, "tag": tag})
+        if len(set(all_ids)) != len(all_ids):
+            raise ValueError("chunk ids repeat across parts")
+        trs = [i["truncation"] for i in infos]
+        n = sum(t["n_texts"] for t in trs)
+        trunc = {
+            "max_seq_length": trs[0]["max_seq_length"],
+            "n_texts": n,
+            "n_truncated": sum(t["n_truncated"] for t in trs),
+            "truncation_rate": round(sum(t["n_truncated"] for t in trs) / max(1, n), 4),
+            "tokens_mean": round(sum(t["tokens_mean"] * t["n_texts"] for t in trs) / max(1, n), 1),
+            "tokens_p95": max(t["tokens_p95"] for t in trs),
+            "tokens_p95_note": "max over parts",
+            "tokens_max": max(t["tokens_max"] for t in trs),
+        }
+        cache = "+".join(i["cache"] for i in infos)
+        return cls(all_ids, all_texts, np.concatenate(blocks), encoder,
+                   {"parts": infos, "truncation": trunc, "cache": cache,
+                    "model": encoder.model_id, "revision": encoder.revision})
 
     def retrieve(self, query: str, k: int) -> list[Passage]:
         k = min(k, len(self.ids))
