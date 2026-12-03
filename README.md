@@ -31,7 +31,8 @@ ragqa/
   retrievers/      Track R: bm25.py, dense.py, hybrid.py (RRF), load.py (tuned settings)
   lc_pipeline.py   LangChain wrapper (demo/CLI only; evaluation never imports it)
   generators/      Track G: stub.py now; flan_t5.py next
-scripts/           prepare_squad.py, run_retrieval.py, ask.py (LangChain CLI), check_env.py, smoke_pipeline.py
+scripts/           prepare_squad.py, prepare_own.py, run_retrieval.py, ask.py (LangChain CLI),
+                   demo.py (Gradio live demo), check_env.py, smoke_pipeline.py
 data/splits/       question-ID lists (committed)
 results/           one folder per experiment: <run_id>.predictions.jsonl + .meta.jsonl
 docs/              INTERFACE.md, DECISIONS.md
