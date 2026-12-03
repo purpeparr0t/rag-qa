@@ -19,6 +19,10 @@ rrf_k, so it costs about one dense run; it also prints BM25 and dense alone for 
 Inputs: data/processed/{questions_dev,chunks_n{N}}.jsonl (from prepare_squad.py) and
 data/splits/<split>.txt. The test split is refused unless --allow-test is given: only the
 pre-registered list in the decision log may be run on it, once.
+
+Own corpus (--split own, from prepare_own.py): own questions, searched over the SQuAD chunks
+PLUS the own chunks (chunks_own_n{N}.jsonl). Dense reuses the SQuAD vector cache and encodes
+only the own chunks. Held-out like test, so it also needs --allow-test.
 """
 
 from __future__ import annotations
@@ -68,12 +72,18 @@ def git_commit() -> str:
         return "unknown"
 
 
+HELD_OUT = ("test", "own")
+
+
 def load(processed: Path, splits: Path, split: str, n: int):
-    qs = {q.qid: q for q in read_jsonl(processed / "questions_dev.jsonl", Question)}
+    """(questions, squad_chunks, own_chunks); own_chunks is [] unless split == "own"."""
+    qfile = "questions_own.jsonl" if split == "own" else "questions_dev.jsonl"
+    qs = {q.qid: q for q in read_jsonl(processed / qfile, Question)}
     ids = read_ids(splits / f"{split}.txt")
     questions = [qs[i] for i in ids]
     chunks = list(read_jsonl(processed / f"chunks_n{n}.jsonl"))
-    return questions, chunks
+    own = list(read_jsonl(processed / f"chunks_own_n{n}.jsonl")) if split == "own" else []
+    return questions, chunks, own
 
 
 def bm25_params(args, n: int) -> tuple[float, float, str]:
@@ -113,7 +123,7 @@ def main() -> int:
     ap.add_argument("--batch-size", type=int, default=64, help="dense: encoding batch size")
     ap.add_argument("--chunk-size", type=int, nargs="+", default=[100])
     ap.add_argument("--split", default="retrieval_tune",
-                    choices=["retrieval_tune", "answer_tune", "test"])
+                    choices=["retrieval_tune", "answer_tune", "test", "own"])
     ap.add_argument("--k1", type=float, default=None,
                     help=f"BM25 k1 (bm25 default {DEFAULT_K1}; hybrid default: tuned per N)")
     ap.add_argument("--b", type=float, default=None,
@@ -135,8 +145,9 @@ def main() -> int:
     ap.add_argument("--allow-test", action="store_true")
     args = ap.parse_args()
 
-    if args.split == "test" and not args.allow_test:
-        ap.error("the test split is locked; run only the pre-registered list, with --allow-test")
+    if args.split in HELD_OUT and not args.allow_test:
+        ap.error(f"the {args.split} split is held out; run only the pre-registered list, "
+                 "with --allow-test")
     if args.sweep and args.retriever == "dense":
         ap.error("--sweep is for bm25 or hybrid (dense has no parameters to tune)")
     if args.retriever == "bm25" and (args.model or args.device != "cpu"):
@@ -169,7 +180,9 @@ def main() -> int:
 
     sweep_rows = []
     for n in args.chunk_size:
-        questions, chunks = load(processed, splits, args.split, n)
+        questions, squad_chunks, own_chunks = load(processed, splits, args.split, n)
+        chunks = squad_chunks + own_chunks
+        collection = "squad+own" if own_chunks else "squad"
         rel = relevant_map(chunks)
         t0 = time.perf_counter()
         k1, b, k1b_source = bm25_params(args, n)
@@ -177,10 +190,15 @@ def main() -> int:
         if args.retriever in ("dense", "hybrid"):
             from ragqa.retrievers.dense import DenseRetriever
 
-            print(f"\nN={n}: {len(chunks)} chunks, {len(questions)} questions -- "
-                  "encoding chunks (cached after the first run) ...", flush=True)
-            dense = DenseRetriever.from_chunks(chunks, encoder, cache_dir=processed,
-                                               tag=f"n{n}", show_progress=True)
+            print(f"\nN={n}: {len(chunks)} chunks ({collection}), {len(questions)} questions "
+                  "-- encoding chunks (cached after the first run) ...", flush=True)
+            if own_chunks:
+                dense = DenseRetriever.from_parts([(squad_chunks, f"n{n}"),
+                                                   (own_chunks, f"own_n{n}")], encoder,
+                                                  cache_dir=processed, show_progress=True)
+            else:
+                dense = DenseRetriever.from_chunks(chunks, encoder, cache_dir=processed,
+                                                   tag=f"n{n}", show_progress=True)
             tr = dense.build_info["truncation"]
             print(f"  dense index ready in {time.perf_counter() - t0:.1f}s "
                   f"(cache {dense.build_info['cache']}); chunks over "
@@ -190,7 +208,8 @@ def main() -> int:
         if args.retriever in ("bm25", "hybrid"):
             t1 = time.perf_counter()
             bm25 = BM25Retriever(chunks, k1=k1, b=b)
-            print(f"\nN={n}: {len(chunks)} chunks, {len(questions)} questions, BM25 k1={k1:g} "
+            print(f"\nN={n}: {len(chunks)} chunks ({collection}), {len(questions)} questions, "
+                  f"BM25 k1={k1:g} "
                   f"b={b:g} ({k1b_source}), index built in {time.perf_counter() - t1:.1f}s")
         if args.retriever == "dense":
             retriever = dense
@@ -268,12 +287,14 @@ def main() -> int:
         write_jsonl(out / f"{run_id}.jsonl", records)
         if args.retriever == "dense":
             backend = f"torch-{args.device}+faiss-flatip"
-            config = {"retriever": "dense", "chunk_size": n, "depth": DEPTH,
+            config = {"retriever": "dense", "collection": collection, "chunk_size": n,
+                      "depth": DEPTH,
                       "model": encoder.model_id, "revision": encoder.revision,
                       "normalized": True, "truncation": retriever.build_info["truncation"]}
         elif args.retriever == "hybrid":
             backend = f"numpy-cpu+torch-{args.device}+faiss-flatip"
-            config = {"retriever": "hybrid", "fusion": "rrf", "chunk_size": n, "depth": DEPTH,
+            config = {"retriever": "hybrid", "collection": collection, "fusion": "rrf",
+                      "chunk_size": n, "depth": DEPTH,
                       "rrf_k": retriever.rrf_k, "candidate_depth": retriever.depth,
                       "bm25": {"k1": bm25.k1, "b": bm25.b, "source": k1b_source,
                                "tokenizer": "lower+\\w+ minus stop words, no stemming"},
@@ -282,7 +303,8 @@ def main() -> int:
                                 "truncation": dense.build_info["truncation"]}}
         else:
             backend = "numpy-cpu"
-            config = {"retriever": "bm25", "chunk_size": n, "k1": retriever.k1, "b": retriever.b,
+            config = {"retriever": "bm25", "collection": collection, "chunk_size": n,
+                      "k1": retriever.k1, "b": retriever.b,
                       "depth": DEPTH, "tokenizer": "lower+\\w+ minus stop words, no stemming"}
         meta = RunMeta(
             run_id=run_id, created_utc=stamp, machine=args.machine, backend=backend,

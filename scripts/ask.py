@@ -3,6 +3,7 @@
     python scripts/ask.py "What is the capital of Bahrain?"
     python scripts/ask.py --retriever bm25 --chunk-size 150 "Who designed the Eiffel Tower?"
     python scripts/ask.py --closed-book "When was SQuAD released?"
+    python scripts/ask.py --with-own "..."     # also search the own-corpus documents
     python scripts/ask.py                      # interactive: one question per line, empty to quit
 
 Shows the top-k chunks with scores (marking those that fit the context budget) and the answer.
@@ -61,16 +62,20 @@ def main() -> int:
                     help="context budget in words")
     ap.add_argument("--generator", choices=["stub", "flan-t5"], default="stub")
     ap.add_argument("--closed-book", action="store_true")
+    ap.add_argument("--with-own", action="store_true",
+                    help="search SQuAD plus the own-corpus documents (after prepare_own.py)")
     ap.add_argument("--processed", default=str(config.DATA_PROCESSED))
     args = ap.parse_args()
 
     from ragqa.lc_pipeline import build_rag_chain, langchain_retriever
 
     t0 = time.perf_counter()
-    retriever = load_retriever(args.retriever, args.chunk_size, args.processed)
+    collection = "squad+own" if args.with_own else "squad"
+    retriever = load_retriever(args.retriever, args.chunk_size, args.processed,
+                               collection=collection)
     chain = build_rag_chain(langchain_retriever(retriever, k=args.k),
                             make_generator(args.generator), budget_words=args.budget)
-    print(f"{retriever.name}, N={args.chunk_size}, k={args.k}, budget={args.budget} words, "
+    print(f"{retriever.name} over {collection}, N={args.chunk_size}, k={args.k}, budget={args.budget} words, "
           f"generator={args.generator}  (ready in {time.perf_counter() - t0:.1f} s)\n")
 
     def ask(q: str) -> None:

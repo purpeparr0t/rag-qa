@@ -18,7 +18,3 @@ results/**/*.tmp
 data/processed/*.jsonl
 
 data/processed/emb_*
-
-data/processed/emb_*
-
-data/processed/emb_*
