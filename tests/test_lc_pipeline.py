@@ -161,7 +161,8 @@ def _imports(path: Path) -> set[str]:
 
 
 def test_evaluation_code_never_imports_langchain():
-    allowed = {ROOT / "ragqa" / "lc_pipeline.py", ROOT / "scripts" / "ask.py"}
+    allowed = {ROOT / "ragqa" / "lc_pipeline.py", ROOT / "scripts" / "ask.py",
+               ROOT / "scripts" / "demo.py"}  # demo and CLI only
     files = [p for p in (ROOT / "ragqa").rglob("*.py")] + list((ROOT / "scripts").glob("*.py"))
     offenders = [str(p.relative_to(ROOT)) for p in files if p not in allowed
                  and any(m.startswith("langchain") or m.endswith("lc_pipeline")
