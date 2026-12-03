@@ -722,6 +722,12 @@ def run_evaluation(
 
     checkpoint["status"] = "running"
 
+    loading_history = checkpoint.setdefault(
+        "model_loading_history", []
+    )
+
+    session_recorded = False
+
     total = len(questions)
 
     for q in questions[len(results):]:
@@ -746,6 +752,26 @@ def run_evaluation(
             checkpoint["results_sha256"] = (
                 canonical_hash(results)
             )
+            if not session_recorded:
+
+                loading_info = getattr(
+                    generator,
+                    "model_loading_info",
+                    None,
+                )
+
+                if loading_info is not None:
+
+                    loading_history.append({
+                        "recorded_utc": datetime.now(
+                            timezone.utc
+                        ).isoformat(),
+                        "first_completed_qid": q.qid,
+                        "model_loading_info": loading_info,
+                    })
+
+                    session_recorded = True
+
             checkpoint["last_error"] = None
 
             atomic_json(
@@ -789,11 +815,11 @@ def run_evaluation(
         config={
             **identity,
             "run_fingerprint": fingerprint,
-            "model_loading_info": getattr(
-                generator,
-                "model_loading_info",
-                None,
+            "model_loading_info": (
+                loading_history[-1]["model_loading_info"]
+                if loading_history else None
             ),
+            "model_loading_history": loading_history,
         },
         versions=environment["versions"],
         seed=generator.config.seed,
