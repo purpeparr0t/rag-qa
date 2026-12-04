@@ -99,7 +99,8 @@ def test_cache_hit_and_invalidation(tmp_path):
 def tiny_model_dir(tmp_path_factory):
     """A 1-layer random BERT saved as a sentence-transformers model (no download)."""
     pytest.importorskip("sentence_transformers")
-    from sentence_transformers import SentenceTransformer, models
+    from sentence_transformers import SentenceTransformer
+    from sentence_transformers.sentence_transformer.modules import Pooling, Transformer
     from transformers import BertConfig, BertModel, BertTokenizerFast
 
     d = tmp_path_factory.mktemp("tiny")
@@ -110,8 +111,8 @@ def tiny_model_dir(tmp_path_factory):
     BertModel(BertConfig(vocab_size=len(vocab), hidden_size=16, num_hidden_layers=1,
                          num_attention_heads=2, intermediate_size=32,
                          max_position_embeddings=64)).save_pretrained(d / "hf")
-    st = SentenceTransformer(modules=[models.Transformer(str(d / "hf"), max_seq_length=12),
-                                      models.Pooling(16)], device="cpu")
+    st = SentenceTransformer(modules=[Transformer(str(d / "hf"), max_seq_length=12),
+                                      Pooling(16)], device="cpu")
     st.save(str(d / "st"))
     return str(d / "st")
 

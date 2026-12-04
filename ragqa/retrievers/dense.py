@@ -54,7 +54,12 @@ class SentenceTransformerEncoder:
         self.model_id = model
         self.device = device
         self.batch_size = batch_size
-        self._model = SentenceTransformer(model, device=device)
+        # Use the locally cached snapshot when there is one (no Hugging Face Hub request, and
+        # the revision cannot change under us); download only if the model is not cached.
+        try:
+            self._model = SentenceTransformer(model, device=device, local_files_only=True)
+        except Exception:
+            self._model = SentenceTransformer(model, device=device)
         self.max_seq_length = int(self._model.max_seq_length)
         self.revision = _hub_revision(model)
 
