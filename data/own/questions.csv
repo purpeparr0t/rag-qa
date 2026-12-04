@@ -1,1 +1,52 @@
 qid,doc_id,question,answer,alt_answers,context,written_by
+own-001,Dilmun_Burial_Mounds,"According to recent research, roughly how many ancient grave mounds on Bahrain could the island's own population have built?","350,000",,,C
+own-002,Dilmun_Burial_Mounds,Which British explorer dug into several of Bahrain's Dilmun burial mounds in 1889?,J. Theodore Bent,Theodore Bent,,C
+own-003,Dilmun_Burial_Mounds,Which London museum now holds the objects the Bents recovered from Bahrain's burial mounds?,British Museum,,,C
+own-004,Dilmun_Burial_Mounds,In which part of Bahrain's main island are most of the Dilmun cemeteries found?,north,,concentrated in the north,C
+own-005,Dilmun_Burial_Mounds,How long did people buried in Bahrain's Dilmun tumuli typically live?,approximately 40 years,40 years,,C
+own-006,Dilmun_Burial_Mounds,"How were the bodies in Dilmun burial chambers usually positioned, on which side?",right sides,,,C
+own-007,Dilmun_Burial_Mounds,"Judging from the Dilmun burials in Bahrain, what was the average number of children in a family?",1.6,,,C
+own-008,Dilmun_Burial_Mounds,Which Salafist politician said in a 2005 Bahraini parliamentary debate that housing for the living mattered more than ancient graves?,Sheikh Adel Mouwda,Adel Mouwda,,C
+own-009,Qalat_al-Bahrain,Since what year have archaeologists been excavating the Bahrain Fort site?,1954,,carried out since 1954,C
+own-010,Qalat_al-Bahrain,How many stratified occupation layers make up the artificial mound at Qal'at al-Bahrain?,seven,,,C
+own-011,Qalat_al-Bahrain,In which year did UNESCO add Qal'at al-Bahrain to its World Heritage list?,2005,,,C
+own-012,Qalat_al-Bahrain,How far is the Bahrain Fort from the capital Manama?,6 km,6 km (4 mi),,C
+own-013,Qalat_al-Bahrain,Who led the Danish team that first excavated Qal'at al-Bahrain?,Geoffrey Bibby,,,C
+own-014,Qalat_al-Bahrain,Tablets found at Qal'at al-Bahrain by the French expedition were dated to the reign of which Kassite king?,Agum,Agum III,a Kassite king named Agum,C
+own-015,Qalat_al-Bahrain,Roughly what proportion of the Qal'at al-Bahrain site has been excavated so far?,About 25%,25%,,C
+own-016,Qalat_al-Bahrain,Until about when did the early settlement at Qal'at al-Bahrain prosper before it was abandoned?,1800 BC,,,C
+own-017,Qalat_al-Bahrain,"Besides Mesopotamia, to which country was copper produced at Qal'at al-Bahrain traded?",Oman,,surrounding countries such as Oman,C
+own-018,Solar_eclipse_2024-04-08,What was the maximum length of totality during the April 2024 total solar eclipse over North America?,4 minutes and 28 seconds,4 min 28 s,,C
+own-019,Solar_eclipse_2024-04-08,Near which Mexican town did the 2024 Great North American Eclipse reach its longest totality?,Nazas,,,C
+own-020,Solar_eclipse_2024-04-08,About how many people lived inside the path of totality of the April 2024 eclipse?,Approximately 44 million,44 million,,C
+own-021,Solar_eclipse_2024-04-08,"After the 2024 event, on what date will the United States next see a total solar eclipse?","March 30, 2033",,,C
+own-022,Solar_eclipse_2024-04-08,Which Mexican city had the largest population within the 2024 eclipse's path of totality?,Torreón,,Torreón was the most populous,C
+own-023,Solar_eclipse_2024-04-08,Which was the most populous Canadian city crossed by the April 2024 path of totality?,Montreal,,intersected was Montreal,C
+own-024,Solar_eclipse_2024-04-08,What was the biggest city located entirely inside the 2024 eclipse's path of totality?,"Dallas, Texas",Dallas,,C
+own-025,Solar_eclipse_2024-04-08,In which southern Illinois community did the paths of the 2017 and 2024 total eclipses cross?,Makanda,,,C
+own-026,Solar_eclipse_2024-04-08,How large an economic boost to the US was forecast before the April 2024 eclipse?,$6 billion,,,C
+own-027,Solar_eclipse_2024-04-08,To what level did solar power generation in Texas drop at 2 p.m. during the 2024 eclipse?,"just over 3,000 MW","3,000 MW",,C
+own-028,Solar_eclipse_2024-04-08,"On average, how often does a given place on Earth experience a total solar eclipse?",about once every 375 years,once every 375 years,,C
+own-029,Vera_C_Rubin_Observatory,What was the Vera C. Rubin Observatory called before it was renamed?,Large Synoptic Survey Telescope,,formerly the Large Synoptic Survey Telescope,C
+own-030,Vera_C_Rubin_Observatory,On which Chilean mountain does the Rubin Observatory stand?,Cerro Pachón,,El Peñón peak of Cerro Pachón,C
+own-031,Vera_C_Rubin_Observatory,In which city is the Rubin Observatory's base facility located?,La Serena,,,C
+own-032,Vera_C_Rubin_Observatory,What is the diameter of the Simonyi Survey Telescope's primary mirror?,8.4 meters,8.4-meter,,C
+own-033,Vera_C_Rubin_Observatory,What is the resolution of the camera that records Rubin Observatory images?,3.2-gigapixel,,recorded by a 3.2-gigapixel,C
+own-034,Vera_C_Rubin_Observatory,On what date were the Rubin Observatory's first-light images released?,23 June 2025,,system first light images were released 23 June 2025,C
+own-035,Vera_C_Rubin_Observatory,"Which couple, software billionaires, gave $20 million to the Rubin project in 2008?",Charles and Lisa Simonyi,,software billionaires Charles and Lisa Simonyi,C
+own-036,Vera_C_Rubin_Observatory,How long is a single exposure taken by the Rubin camera?,30-second,,camera takes 30-second exposures,C
+own-037,Vera_C_Rubin_Observatory,To roughly what temperature are the Rubin camera's CCD detectors cooled?,approximately −100 °C,−100 °C,,C
+own-038,Vera_C_Rubin_Observatory,"At most, how many alerts can the Rubin Observatory issue in a single night?",10 million,,Up to 10 million alerts,C
+own-039,Vera_C_Rubin_Observatory,Which laboratory cast and polished the Rubin telescope's primary mirror?,University of Arizona's Steward Observatory Mirror Lab,Steward Observatory Mirror Lab,,C
+own-040,Vera_C_Rubin_Observatory,"With a constellation of 30,000 satellites, what share of Rubin science images would still show a satellite streak?",8%,,,C
+own-041,Astrophotography,Who took the first successful photograph of the Moon?,John William Draper,,"John William Draper, New York University",C
+own-042,Astrophotography,In what year did Daguerre attempt to photograph the Moon?,1839,,attempted in 1839,C
+own-043,Astrophotography,"Apart from the Sun, which star was the first ever photographed?",Vega,,daguerreotype of the star Vega,C
+own-044,Astrophotography,"Who made the first photograph of a nebula, an exposure of the Orion Nebula?",Henry Draper,,"In 1880, Henry Draper",C
+own-045,Astrophotography,During which eclipse was the Sun's corona first successfully photographed?,"July 28, 1851","solar eclipse of July 28, 1851",,C
+own-046,Astrophotography,For how long did Berkowski expose his daguerreotype plate to capture the solar corona?,84 seconds,,,C
+own-047,Astrophotography,The invention of which sensor in the 1970s led to photographic plates being phased out in astronomy?,CCD,,after the invention of the CCD,C
+own-048,Astrophotography,"Under the 500 rule, what is the longest exposure that keeps stars sharp with a 35 mm lens on an APS-C camera?",9.5 s,,,C
+own-049,Astrophotography,What is the technique of filming a planet and stacking only the sharpest video frames called?,Lucky imaging,,,C
+own-050,Astrophotography,Which Canon camera was adapted for astrophotography with extra sensitivity to hydrogen-alpha light?,EOS 60Da,,,C
+own-051,Astrophotography,"Which filter system, widely used by astronomers, was created so CCD colours would resemble those recorded on film?",Johnson UBV,,,C
