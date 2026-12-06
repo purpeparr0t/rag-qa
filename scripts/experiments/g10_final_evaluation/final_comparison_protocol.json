@@ -1,0 +1,82 @@
+{
+  "protocol_version": "0.1-draft",
+  "experiment": "G10_Final_Evaluation",
+  "status": "DRAFT",
+  "datasets": [
+    "test",
+    "own"
+  ],
+  "comparisons": [
+    {
+      "comparison_id": "CMP01",
+      "research_question": "RQ1",
+      "system_a": "S05",
+      "system_b": "S01",
+      "purpose": "Optimized RAG versus closed-book"
+    },
+    {
+      "comparison_id": "CMP02",
+      "research_question": "RQ1",
+      "system_a": "S04",
+      "system_b": "S01",
+      "purpose": "Baseline Hybrid versus closed-book"
+    },
+    {
+      "comparison_id": "CMP03",
+      "research_question": "RQ2",
+      "system_a": "S04",
+      "system_b": "S02",
+      "purpose": "Hybrid versus BM25"
+    },
+    {
+      "comparison_id": "CMP04",
+      "research_question": "RQ2",
+      "system_a": "S02",
+      "system_b": "S03",
+      "purpose": "BM25 versus Dense"
+    },
+    {
+      "comparison_id": "CMP05",
+      "research_question": "RQ2",
+      "system_a": "S04",
+      "system_b": "S03",
+      "purpose": "Hybrid versus Dense"
+    },
+    {
+      "comparison_id": "CMP06",
+      "research_question": "Prompt optimization",
+      "system_a": "S05",
+      "system_b": "S04",
+      "purpose": "RAG_P6 versus RAG_P1"
+    }
+  ],
+  "primary_metric": "mean_f1",
+  "secondary_metrics": [
+    "mean_em",
+    "mean_contains",
+    "annotated_evidence_coverage",
+    "mean_generation_latency_s"
+  ],
+  "effect_direction": "system_a_minus_system_b",
+  "bootstrap_resamples": 10000,
+  "confidence_level": 0.95,
+  "confidence_interval_method": "paired_percentile_bootstrap",
+  "f1_hypothesis_test": "paired_permutation",
+  "permutation_resamples": 10000,
+  "em_hypothesis_test": "exact_mcnemar",
+  "multiple_comparison_correction": "holm",
+  "holm_family_size": 6,
+  "holm_families": "separate_by_metric_and_dataset",
+  "holm_family_definition_confirmed": false,
+  "alpha": 0.05,
+  "sensitivity_analysis": "document_clustered_bootstrap",
+  "seed": 20261124,
+  "machine": "win-batool-personal",
+  "backend": "cpu",
+  "cpu_threads": 4,
+  "warmup_excluded": true,
+  "comparisons_agreed": true,
+  "team_approved": false,
+  "held_out_test_permitted": false,
+  "post_test_tuning_permitted": false
+}

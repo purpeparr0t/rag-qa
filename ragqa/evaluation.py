@@ -432,17 +432,104 @@ def run_evaluation(
     resume=False,
     machine=None,
     experiment_config=None,
+    final_freeze_path=None,
+    final_approval_path=None,
 ):
     """Sequential evaluation with atomic checkpoints.
 
-    Development runner: smoke and answer-tune only.
+    Development and authorized final evaluation runner.
     Passages must be supplied before generation.
     """
 
-    if question_set not in ("smoke", "answer_tune"):
+    if question_set in ("test", "own"):
+
+        if final_freeze_path is None or final_approval_path is None:
+            raise ValueError(
+                "Final evaluation requires an approved freeze."
+            )
+
+        from ragqa.final_authorization import (
+            verify_final_authorization,
+        )
+        from ragqa.final_datasets import (
+            load_final_dataset,
+            dataset_identity,
+        )
+
+        authorization = verify_final_authorization(
+            final_freeze_path,
+            final_approval_path,
+            question_set,
+            system,
+        )
+
+        approved_system = authorization["system"]
+        approved_dataset = authorization["dataset"]
+        freeze = authorization["freeze"]
+
+        if asdict(generator.config) != approved_system["generator_config"]:
+            raise ValueError(
+                "Generator configuration differs from freeze."
+            )
+
+        if machine != freeze["machine"]:
+            raise ValueError("Machine mismatch.")
+
+        if generator.config.device != freeze["backend"]:
+            raise ValueError("Backend mismatch.")
+
+        import torch
+
+        if torch.get_num_threads() != freeze["cpu_threads"]:
+            raise ValueError("CPU thread count mismatch.")
+
+        expected_questions = load_final_dataset(
+            question_set,
+            approved_dataset,
+            authorized=True,
+        )
+
+        if dataset_identity(questions) != dataset_identity(
+            expected_questions
+        ):
+            raise ValueError(
+                "Question records differ from approved dataset."
+            )
+
+        if canonical_hash(passages_by_qid) != (
+            approved_system["passages_sha256"][question_set]
+        ):
+            raise ValueError(
+                "Retrieval passages differ from approved inputs."
+            )
+
+        experiment_config = {
+            **(experiment_config or {}),
+            "final_evaluation": True,
+            "freeze_fingerprint":
+                authorization["freeze_fingerprint"],
+            "approved_git_commit":
+                authorization["git_commit"],
+            "configuration_id": system,
+            "question_set": question_set,
+            "dataset_identity":
+                dataset_identity(expected_questions),
+            "retrieval_configuration":
+                approved_system["retrieval_configuration"],
+        }
+
+    elif question_set not in ("smoke", "answer_tune"):
         raise ValueError(
-            "This development runner does not permit "
-            "held-out evaluation."
+            "Unsupported evaluation question set."
+        )
+
+    elif (
+        final_freeze_path is not None
+        or final_approval_path is not None
+    ):
+        raise ValueError(
+            "Final authorization is not applicable "
+            "to development evaluation."
         )
 
     if not questions:
