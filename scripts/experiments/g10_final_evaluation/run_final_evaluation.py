@@ -177,6 +177,109 @@ def load_passages(system, dataset, questions):
     return mapping
 
 
+
+def load_frozen_evidence_chunks(dataset, authorization):
+    """Load and verify authorized annotated chunks."""
+
+    from ragqa.schema import read_jsonl
+
+    if dataset not in ("test", "own"):
+        raise ValueError("Invalid evidence dataset.")
+
+    chunk_path = Path(
+        authorization["dataset"]["evidence_chunks_file"]
+    ).resolve()
+
+    frozen_hashes = authorization["freeze"][
+        "frozen_file_hashes"
+    ]
+
+    key = str(chunk_path)
+
+    if key not in frozen_hashes:
+        raise ValueError("Evidence chunks are not frozen.")
+
+    expected_hash = frozen_hashes[key]
+
+    if file_hash(chunk_path) != expected_hash:
+        raise ValueError("Evidence chunk hash mismatch.")
+
+    chunks = {}
+
+    for chunk in read_jsonl(chunk_path):
+
+        required = {
+            "chunk_id",
+            "doc_id",
+            "chunk_size",
+            "text",
+            "start_char",
+            "end_char",
+            "covers_qids",
+        }
+
+        if not required.issubset(chunk):
+            raise ValueError("Incomplete chunk schema.")
+
+        cid = chunk["chunk_id"]
+
+        if not isinstance(cid, str) or not cid.strip():
+            raise ValueError("Invalid chunk ID.")
+
+        if cid in chunks:
+            raise ValueError(f"Duplicate chunk ID: {cid}")
+
+        if chunk["chunk_size"] != 50:
+            raise ValueError(f"Unexpected chunk size: {cid}")
+
+        if (
+            not isinstance(chunk["doc_id"], str)
+            or not chunk["doc_id"].strip()
+        ):
+            raise ValueError(f"Invalid document ID: {cid}")
+
+        if (
+            not isinstance(chunk["text"], str)
+            or not chunk["text"].strip()
+        ):
+            raise ValueError(f"Invalid chunk text: {cid}")
+
+        start = chunk["start_char"]
+        end = chunk["end_char"]
+
+        if not (
+            type(start) is int
+            and type(end) is int
+            and 0 <= start < end
+            and end - start == len(chunk["text"])
+        ):
+            raise ValueError(f"Invalid chunk offsets: {cid}")
+
+        annotations = chunk["covers_qids"]
+
+        if not isinstance(annotations, list):
+            raise ValueError(f"Invalid annotations: {cid}")
+
+        if any(
+            not isinstance(qid, str) or not qid.strip()
+            for qid in annotations
+        ):
+            raise ValueError(f"Invalid annotation ID: {cid}")
+
+        if len(annotations) != len(set(annotations)):
+            raise ValueError(f"Duplicate annotations: {cid}")
+
+        chunks[cid] = chunk
+
+    if not chunks:
+        raise ValueError("Empty evidence chunk collection.")
+
+    if file_hash(chunk_path) != expected_hash:
+        raise ValueError("Chunk file changed during loading.")
+
+    return chunks
+
+
 def preflight(dataset):
 
     approved = {}
@@ -229,6 +332,11 @@ def preflight(dataset):
 
         raise ValueError("Question count mismatch.")
 
+    chunks = load_frozen_evidence_chunks(
+        dataset,
+        approved["S01"],
+    )
+
     prepared = {}
 
     for sid in SYSTEM_IDS:
@@ -245,10 +353,30 @@ def preflight(dataset):
             questions,
         )
 
+        # Validate passage identity and text before
+        # any model generation starts.
+
+        for qid, ranked in passages.items():
+
+            for passage in ranked:
+
+                pid = passage["passage_id"]
+
+                if pid not in chunks:
+                    raise ValueError(
+                        f"Missing annotated chunk: {pid}"
+                    )
+
+                if chunks[pid]["text"] != passage["text"]:
+                    raise ValueError(
+                        f"Passage/chunk text mismatch: {pid}"
+                    )
+
         prepared[sid] = {
             "config": cfg,
             "passages": passages,
             "authorization": approved[sid],
+            "evidence_chunks": chunks,
         }
 
     # Hybrid baseline and optimized system must
@@ -441,6 +569,36 @@ def run_system(
             "Final question alignment failure."
         )
 
+    from ragqa.final_evidence_exports import (
+        export_system_evidence,
+    )
+
+    evidence_summary = export_system_evidence(
+        questions=questions,
+        passages_by_qid=passages,
+        chunks=prepared["evidence_chunks"],
+        checkpoint_path=checkpoint,
+        output_dir=folder,
+        system_id=sid,
+        dataset=dataset,
+    )
+
+    if evidence_summary["status"] != "PASS":
+        raise RuntimeError("Evidence assessment failed.")
+
+    if evidence_summary["questions"] != len(questions):
+        raise RuntimeError("Evidence count mismatch.")
+
+    if evidence_summary["checkpoint_sha256"] != file_hash(
+        checkpoint
+    ):
+        raise RuntimeError("Evidence checkpoint hash mismatch.")
+
+    if evidence_summary["evidence_csv_sha256"] != file_hash(
+        folder / "Evidence_Assessment.csv"
+    ):
+        raise RuntimeError("Evidence CSV hash mismatch.")
+
     summary_path = folder / f"{run_id}.summary.json"
 
     evaluation_path = (
@@ -458,6 +616,10 @@ def run_system(
         "evaluation_csv_sha256":
             file_hash(evaluation_path),
         "summary": read_json(summary_path),
+        "evidence_summary": evidence_summary,
+        "evidence_summary_sha256": file_hash(
+            folder / "Evidence_Summary.json"
+        ),
     }
 
 
@@ -526,6 +688,48 @@ def run_dataset(dataset):
         )
 
 
+    evidence_summaries = {
+        r["system_id"]: r["evidence_summary"]
+        for r in reports
+    }
+
+    if set(evidence_summaries) != set(SYSTEM_IDS):
+        raise RuntimeError("Missing system evidence results.")
+
+    for sid in SYSTEM_IDS:
+
+        summary = evidence_summaries[sid]
+
+        if summary["questions"] != len(questions):
+            raise RuntimeError("Evidence count mismatch.")
+
+        if summary["status"] != "PASS":
+            raise RuntimeError("Evidence export failure.")
+
+        if summary["system_id"] != sid:
+            raise RuntimeError("Evidence system mismatch.")
+
+        if summary["dataset"] != dataset:
+            raise RuntimeError("Evidence dataset mismatch.")
+
+        if summary["evidence_applicable"] != (sid != "S01"):
+            raise RuntimeError("Evidence applicability mismatch.")
+
+    evidence_path = (
+        OUT / dataset / "Dataset_Evidence_Summary.json"
+    )
+
+    atomic_json(
+        evidence_path,
+        {
+            "dataset": dataset,
+            "freeze_fingerprint": authorization[
+                "freeze_fingerprint"
+            ],
+            "systems": evidence_summaries,
+        },
+    )
+
     statistics = export_final_statistics(
         dataset=dataset,
         expected_qids=[q.qid for q in questions],
@@ -552,6 +756,11 @@ def run_dataset(dataset):
             ],
         "system_reports": reports,
         "statistical_analysis": statistics,
+        "evidence_analysis": {
+            "status": "PASS",
+            "systems": len(evidence_summaries),
+            "summary_sha256": file_hash(evidence_path),
+        },
     }
 
     atomic_json(

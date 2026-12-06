@@ -8,6 +8,40 @@ from ragqa import config
 from ragqa.evaluation import canonical_hash, file_hash
 
 
+REQUIRED_SOURCES = frozenset({
+    "ragqa/config.py",
+    "ragqa/env.py",
+    "ragqa/evaluation.py",
+    "ragqa/evidence.py",
+    "ragqa/final_authorization.py",
+    "ragqa/final_datasets.py",
+    "ragqa/final_evidence.py",
+    "ragqa/final_evidence_exports.py",
+    "ragqa/final_exports.py",
+    "ragqa/final_statistics.py",
+    "ragqa/generators/context.py",
+    "ragqa/generators/flan_t5.py",
+    "ragqa/generators/prompts.py",
+    "ragqa/generators/shared_model.py",
+    "ragqa/interface.py",
+    "ragqa/metrics.py",
+    "ragqa/schema.py",
+    "ragqa/statistical_analysis.py",
+    "scripts/experiments/g10_final_evaluation/final_comparison_protocol.json",
+    "scripts/experiments/g10_final_evaluation/final_system_registry.json",
+    "scripts/experiments/g10_final_evaluation/run_final_evaluation.py",
+})
+
+
+def build_source_manifest():
+    """Hash every mandatory final evaluation source."""
+
+    return {
+        name: file_hash(config.ROOT / name)
+        for name in sorted(REQUIRED_SOURCES)
+    }
+
+
 def verify_final_authorization(
     freeze_path,
     approval_path,
@@ -106,26 +140,7 @@ def verify_final_authorization(
 
     source_hashes = freeze["source_hashes"]
 
-    required_sources = {
-        "ragqa/config.py",
-        "ragqa/env.py",
-        "ragqa/evaluation.py",
-        "ragqa/final_authorization.py",
-        "ragqa/final_datasets.py",
-        "ragqa/final_exports.py",
-        "ragqa/final_statistics.py",
-        "ragqa/generators/context.py",
-        "ragqa/generators/flan_t5.py",
-        "ragqa/generators/prompts.py",
-        "ragqa/generators/shared_model.py",
-        "ragqa/interface.py",
-        "ragqa/metrics.py",
-        "ragqa/schema.py",
-        "ragqa/statistical_analysis.py",
-        "scripts/experiments/g10_final_evaluation/final_comparison_protocol.json",
-        "scripts/experiments/g10_final_evaluation/final_system_registry.json",
-        "scripts/experiments/g10_final_evaluation/run_final_evaluation.py",
-    }
+    required_sources = REQUIRED_SOURCES
 
     if not required_sources.issubset(source_hashes):
         raise ValueError(
