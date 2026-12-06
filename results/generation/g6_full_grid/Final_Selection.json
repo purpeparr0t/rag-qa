@@ -1,0 +1,24 @@
+{
+  "selected_configuration": "C08",
+  "best_mean_f1": 0.7376968988613726,
+  "f1_tolerance": 0.02,
+  "eligible_configurations": [
+    "C08",
+    "C09",
+    "C06",
+    "C02",
+    "C05",
+    "C03"
+  ],
+  "unsupported_criterion_applied": true,
+  "f1_leader": "C02",
+  "n_predictions": 2400,
+  "n_configurations": 12,
+  "n_questions": 200,
+  "n_comparisons": 11,
+  "statistical_tests_affect_selection": false,
+  "interpretation": "Exploratory tuning-set comparisons",
+  "prediction_csv_sha256": "0526ab1d21fb6a20b21a88b1bd9c59e42d4c36a452a9257d75d26717dc845fa6",
+  "summary_csv_sha256": "69a102b50dfe3706f19a923d9905d6ac90add7110dbc6118e0127bb479c65289",
+  "manifest_sha256": "fdc9b2378c7a04f84a011e9573e55398a3eb8fe5efa19ca7a7f237108fdf8240"
+}
