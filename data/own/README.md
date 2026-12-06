@@ -1,6 +1,9 @@
 # Own corpus (proposal section 4)
 
-Public documents on topics **outside SQuAD**, with about 50 questions written by hand.
+Public documents on topics **outside SQuAD**, with about 50 questions. The current 51 questions
+were drafted with an LLM (Claude, `written_by = C`) from the document text only, before any
+system output on these documents, and reviewed and edited by both authors (decision log D25).
+In the report: "AI-drafted, human-reviewed questions".
 They are searched together with the 490 SQuAD articles. Build and check with:
 
 ```
@@ -38,7 +41,7 @@ Dilmun,Dilmun,https://en.wikipedia.org/wiki/Dilmun,2026-12-03,CC BY-SA 4.0
 | answer | copied **exactly** from the document, short (a name, date, number or short phrase, as in SQuAD) |
 | alt_answers | optional; other acceptable answers, also copied exactly, separated by ` \| ` |
 | context | optional; needed only if the answer text appears more than once in the document: a few words copied exactly around the right occurrence |
-| written_by | `Y` or `B` |
+| written_by | `Y` or `B` (written by a team member), or `C` (drafted by Claude, reviewed by both). A `C` question that a reviewer rewrites substantially becomes `Y` or `B`; small wording fixes keep `C` |
 
 Example rows (illustrative only; the document must contain the exact answer strings):
 
