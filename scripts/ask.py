@@ -31,10 +31,10 @@ def make_generator(name: str):
 
         return StubGenerator()
     try:
-        from ragqa.generators.flan_t5 import FlanT5Generator
+        from ragqa.generators.interactive import InteractiveFlanT5Generator
     except ImportError as e:
         raise SystemExit(f"--generator flan-t5 needs ragqa/generators/flan_t5.py (Track G): {e}")
-    return FlanT5Generator()
+    return InteractiveFlanT5Generator()
 
 
 def show(out: dict, elapsed: float, width: int = 110) -> None:

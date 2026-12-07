@@ -71,13 +71,36 @@ def own_available(processed=config.DATA_PROCESSED) -> bool:
 
 
 def rows(out: dict, width: int = 300) -> list[list]:
-    in_ctx = {p["passage_id"] for p in out["context"]}
+    retained = {
+        p["passage_id"]: p["text"]
+        for p in out["context"]
+    }
     table = []
+
     for r, p in enumerate(out["retrieved"], start=1):
-        text = " ".join(p["text"].split())
-        table.append([r, "yes" if p["passage_id"] in in_ctx else "",
-                      round(p["score"], 4), p["passage_id"],
-                      text if len(text) <= width else text[: width - 3] + "..."])
+        pid = p["passage_id"]
+        original = " ".join(p["text"].split())
+
+        if pid not in retained:
+            status = ""
+            text = original
+        else:
+            used = " ".join(retained[pid].split())
+            status = "yes"
+            text = used
+
+            if used != original:
+                text = "[Partial context] " + used
+
+        table.append([
+            r,
+            status,
+            round(p["score"], 4),
+            pid,
+            text if len(text) <= width
+            else text[:width - 3] + "..."
+        ])
+
     return table
 
 
@@ -95,10 +118,64 @@ def answer_question(pipes: Pipelines, question: str, kind: str, n: int, k: int, 
         out = chain.invoke({"question": question})
         dt = time.perf_counter() - t
         table = rows(out)
-        cut = ", last one cut" if out["truncated"] else ""
         lines.append(f"### RAG answer: **{out['answer']}**")
-        lines.append(f"{len(out['context'])} of {len(out['retrieved'])} chunks in the "
-                     f"{budget}-word context{cut} · {dt:.2f} s")
+
+        actual_words = sum(
+            len(p["text"].split())
+            for p in out["context"]
+        )
+
+        info = out.get("generation_info")
+
+        lines.append(
+            f"{len(out['context'])} of "
+            f"{len(out['retrieved'])} chunks retained; "
+            f"{actual_words}/{budget} context words; "
+            f"{dt:.2f} s"
+        )
+
+        if info is not None:
+            lines.append(
+                f"Model input: {info['input_tokens']}/512 tokens"
+            )
+
+            lines.append(
+                f"Prompt: {info['prompt_id']}"
+            )
+
+            reasons = []
+
+            if info["word_truncated"]:
+                reasons.append("word budget")
+
+            if info["token_truncated"]:
+                reasons.append("token limit")
+
+            lines.append(
+                "Context truncation: "
+                + (", ".join(reasons) if reasons else "none")
+            )
+
+        elif out["truncated"]:
+            lines.append("Context truncation: word budget")
+
+        if out["context"]:
+            from html import escape
+
+            retained_text = "\\n\\n".join(
+                p["text"] for p in out["context"]
+            )
+
+            lines.append(
+                "#### Actual retained context"
+            )
+
+            lines.append(
+                "<pre>"
+                + escape(retained_text)
+                + "</pre>"
+            )
+
     if mode in ("Closed-book", "Both"):
         t = time.perf_counter()
         cb = chain.invoke({"question": question, "closed_book": True})
@@ -153,7 +230,7 @@ def build_app(pipes: Pipelines, examples: list[str], has_own: bool):
         answer = gr.Markdown()
         table = gr.Dataframe(headers=TABLE_HEADERS, datatype=["number", "str", "number", "str",
                                                                "str"],
-                             label="Retrieved chunks", wrap=True, interactive=False)
+                             label="Retrieved chunks (retained text for included chunks)", wrap=True, interactive=False)
         if examples:
             gr.Examples(examples=[[q] for q in examples], inputs=[question],
                         label="Examples (from the retrieval-tuning set)")

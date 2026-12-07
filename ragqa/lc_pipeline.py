@@ -142,16 +142,40 @@ def build_rag_chain(retriever: BaseRetriever, generator: Generator,
             return []
         return [doc_to_passage(d) for d in retriever.invoke(x["question"])]
 
-    def fit_context(x: dict) -> dict:
-        ctx, truncated = build_context(x["retrieved"], budget_words)
-        return {**x, "context": ctx, "truncated": truncated}
+    def generate(x: dict) -> dict:
+        interactive = getattr(
+            generator, "generate_interactive", None
+        )
 
-    def answer(x: dict) -> str:
-        return generator.answer(x["question"], x["context"])
+        if callable(interactive):
+            result = interactive(
+                x["question"],
+                x["retrieved"],
+                closed_book=x["closed_book"],
+                budget_words=budget_words,
+            )
+
+            return {
+                **x,
+                "context": result["context"],
+                "truncated": result["truncated"],
+                "answer": result["answer"],
+                "generation_info": result["generation_info"],
+            }
+
+        ctx, truncated = build_context(
+            x["retrieved"], budget_words
+        )
+
+        return {
+            **x,
+            "context": ctx,
+            "truncated": truncated,
+            "answer": generator.answer(x["question"], ctx),
+        }
 
     return (
         RunnableLambda(normalise, name="input")
         | RunnablePassthrough.assign(retrieved=RunnableLambda(retrieve, name="retrieve"))
-        | RunnableLambda(fit_context, name="build_context")
-        | RunnablePassthrough.assign(answer=RunnableLambda(answer, name="answer"))
+        | RunnableLambda(generate, name="generate")
     ).with_config(run_name="rag_qa")

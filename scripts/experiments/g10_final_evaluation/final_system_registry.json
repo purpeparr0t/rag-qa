@@ -1,0 +1,201 @@
+{
+  "protocol_version": "0.2-draft",
+  "experiment": "G10_Final_Evaluation",
+  "status": "DRAFT",
+  "machine": "win-batool-personal",
+  "backend": "cpu",
+  "cpu_threads": 4,
+  "seed": 20261124,
+  "datasets": {
+    "test": {
+      "name": "SQuAD v1.1",
+      "n_questions": 500,
+      "split_sha256": "7e011ab92b3832bdedf2935cdf86c35060851b2f86674b9293ff9bb1d1da4336"
+    },
+    "own": {
+      "name": "Custom corpus",
+      "n_questions": 51,
+      "provisional": true
+    }
+  },
+  "systems": {
+    "S01": {
+      "name": "Closed-book",
+      "datasets": [
+        "test",
+        "own"
+      ],
+      "retrieval_configuration": null,
+      "generator_config": {
+        "model_id": "google/flan-t5-base",
+        "model_revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+        "model_configuration": "Original",
+        "generation_mode": "Closed-book",
+        "prompt_id": "CB_P5",
+        "decoding_strategy": "Greedy",
+        "num_beams": 1,
+        "context_budget_words": 0,
+        "max_input_tokens": 512,
+        "max_new_tokens": 32,
+        "do_sample": false,
+        "num_return_sequences": 1,
+        "seed": 20261124,
+        "device": "cpu"
+      },
+      "source_candidate_id": "CB01"
+    },
+    "S02": {
+      "name": "BM25 RAG",
+      "datasets": [
+        "test",
+        "own"
+      ],
+      "retrieval_configuration": "BM25-50",
+      "generator_config": {
+        "model_id": "google/flan-t5-base",
+        "model_revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+        "model_configuration": "Original",
+        "generation_mode": "Contextual",
+        "prompt_id": "RAG_P1",
+        "decoding_strategy": "Greedy",
+        "num_beams": 1,
+        "context_budget_words": 200,
+        "max_input_tokens": 512,
+        "max_new_tokens": 32,
+        "do_sample": false,
+        "num_return_sequences": 1,
+        "seed": 20261124,
+        "device": "cpu"
+      },
+      "source_candidate_id": "C02"
+    },
+    "S03": {
+      "name": "Dense RAG",
+      "datasets": [
+        "test",
+        "own"
+      ],
+      "retrieval_configuration": "Dense-50",
+      "generator_config": {
+        "model_id": "google/flan-t5-base",
+        "model_revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+        "model_configuration": "Original",
+        "generation_mode": "Contextual",
+        "prompt_id": "RAG_P1",
+        "decoding_strategy": "Greedy",
+        "num_beams": 1,
+        "context_budget_words": 200,
+        "max_input_tokens": 512,
+        "max_new_tokens": 32,
+        "do_sample": false,
+        "num_return_sequences": 1,
+        "seed": 20261124,
+        "device": "cpu"
+      },
+      "source_candidate_id": "C02"
+    },
+    "S04": {
+      "name": "Hybrid50 baseline",
+      "datasets": [
+        "test",
+        "own"
+      ],
+      "retrieval_configuration": "RET05",
+      "generator_config": {
+        "model_id": "google/flan-t5-base",
+        "model_revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+        "model_configuration": "Original",
+        "generation_mode": "Contextual",
+        "prompt_id": "RAG_P1",
+        "decoding_strategy": "Greedy",
+        "num_beams": 1,
+        "context_budget_words": 200,
+        "max_input_tokens": 512,
+        "max_new_tokens": 32,
+        "do_sample": false,
+        "num_return_sequences": 1,
+        "seed": 20261124,
+        "device": "cpu"
+      },
+      "source_candidate_id": "C02"
+    },
+    "S05": {
+      "name": "Optimized Hybrid50 C08",
+      "datasets": [
+        "test",
+        "own"
+      ],
+      "retrieval_configuration": "RET05",
+      "generator_config": {
+        "model_id": "google/flan-t5-base",
+        "model_revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+        "model_configuration": "Original",
+        "generation_mode": "Contextual",
+        "prompt_id": "RAG_P6",
+        "decoding_strategy": "Greedy",
+        "num_beams": 1,
+        "context_budget_words": 200,
+        "max_input_tokens": 512,
+        "max_new_tokens": 32,
+        "do_sample": false,
+        "num_return_sequences": 1,
+        "seed": 20261124,
+        "device": "cpu"
+      },
+      "source_candidate_id": "C08"
+    }
+  },
+  "primary_metric": "mean_f1",
+  "secondary_metrics": [
+    "mean_em",
+    "mean_contains",
+    "annotated_evidence_coverage",
+    "mean_generation_latency_s"
+  ],
+  "warmup_excluded": true,
+  "team_approved": false,
+  "held_out_test_permitted": false,
+  "final_execution_permitted": false,
+  "source_g6_registry_sha256": "d380f28e408807dc9d82a26cd61d5ba64430db74ac8c787c054106b45c2d99eb",
+  "retrieval_configurations": {
+    "BM25-50": {
+      "retriever": "bm25",
+      "chunk_size_words": 50,
+      "chunk_overlap": 0.2,
+      "k1": 0.2,
+      "b": 1.0,
+      "top_k": 10
+    },
+    "Dense-50": {
+      "retriever": "dense",
+      "chunk_size_words": 50,
+      "chunk_overlap": 0.2,
+      "top_k": 10,
+      "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "normalize_embeddings": true,
+      "max_sequence_length": 256,
+      "index": "FAISS"
+    },
+    "RET05": {
+      "retriever": "hybrid",
+      "chunk_size_words": 50,
+      "chunk_overlap": 0.2,
+      "top_k": 10,
+      "bm25_k1": 0.2,
+      "bm25_b": 1.0,
+      "rrf_k": 1,
+      "candidate_depth": 100,
+      "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "normalize_embeddings": true,
+      "max_sequence_length": 256,
+      "index": "FAISS"
+    }
+  },
+  "system_design_agreed": true,
+  "retrieval_design_agreed": true,
+  "retrieval_only_evaluation_owner": "Yusra",
+  "custom_corpus_authorship": "AI-drafted, human-reviewed",
+  "custom_corpus_frozen": false
+}
