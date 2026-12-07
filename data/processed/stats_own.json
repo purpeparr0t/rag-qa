@@ -1,0 +1,89 @@
+{
+  "documents": 5,
+  "words": {
+    "Astrophotography": 4235,
+    "Dilmun_Burial_Mounds": 670,
+    "Qalat_al-Bahrain": 1166,
+    "Solar_eclipse_2024-04-08": 3510,
+    "Vera_C_Rubin_Observatory": 5149
+  },
+  "sources": [
+    {
+      "doc_id": "Astrophotography",
+      "title": "Astrophotography",
+      "url": "https://en.wikipedia.org/wiki/Astrophotography",
+      "retrieved": "2026-12-04",
+      "licence": "CC BY-SA 4.0"
+    },
+    {
+      "doc_id": "Dilmun_Burial_Mounds",
+      "title": "Dilmun Burial Mounds",
+      "url": "https://en.wikipedia.org/wiki/Dilmun_Burial_Mounds",
+      "retrieved": "2026-12-04",
+      "licence": "CC BY-SA 4.0"
+    },
+    {
+      "doc_id": "Qalat_al-Bahrain",
+      "title": "Qal'at al-Bahrain",
+      "url": "https://en.wikipedia.org/wiki/Qal%27at_al-Bahrain",
+      "retrieved": "2026-12-04",
+      "licence": "CC BY-SA 4.0"
+    },
+    {
+      "doc_id": "Solar_eclipse_2024-04-08",
+      "title": "Solar eclipse of April 8, 2024",
+      "url": "https://en.wikipedia.org/wiki/Solar_eclipse_of_April_8,_2024",
+      "retrieved": "2026-12-04",
+      "licence": "CC BY-SA 4.0"
+    },
+    {
+      "doc_id": "Vera_C_Rubin_Observatory",
+      "title": "Vera C. Rubin Observatory",
+      "url": "https://en.wikipedia.org/wiki/Vera_C._Rubin_Observatory",
+      "retrieved": "2026-12-04",
+      "licence": "CC BY-SA 4.0"
+    }
+  ],
+  "questions": 51,
+  "answers": 66,
+  "per_document": {
+    "Astrophotography": 11,
+    "Dilmun_Burial_Mounds": 8,
+    "Qalat_al-Bahrain": 9,
+    "Solar_eclipse_2024-04-08": 11,
+    "Vera_C_Rubin_Observatory": 12
+  },
+  "written_by": {
+    "C": 51
+  },
+  "searched_with": "SQuAD v1.1 train+dev (490 articles)",
+  "chunking": [
+    {
+      "chunk_words": 50,
+      "overlap": 0.2,
+      "stride": 40,
+      "n_chunks": 369,
+      "mean_words": 50.0,
+      "questions_uncoverable": 0,
+      "uncoverable_rate": 0.0
+    },
+    {
+      "chunk_words": 100,
+      "overlap": 0.2,
+      "stride": 80,
+      "n_chunks": 186,
+      "mean_words": 100.0,
+      "questions_uncoverable": 0,
+      "uncoverable_rate": 0.0
+    },
+    {
+      "chunk_words": 150,
+      "overlap": 0.2,
+      "stride": 120,
+      "n_chunks": 124,
+      "mean_words": 150.0,
+      "questions_uncoverable": 0,
+      "uncoverable_rate": 0.0
+    }
+  ]
+}
