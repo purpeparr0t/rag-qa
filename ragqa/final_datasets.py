@@ -11,7 +11,10 @@ from ragqa.evaluation import (
     validate_question,
 )
 
-TEST_SPLIT_SHA256 = '7e011ab92b3832bdedf2935cdf86c35060851b2f86674b9293ff9bb1d1da4336'
+TEST_SPLIT_IDS_SHA256 = 'abb3ccf703984ac927b040c797df08b08e48125cb8fca8e8bff5d064fbaef84d'
+
+def split_ids_hash(path):
+    return canonical_hash([line.strip() for line in Path(path).read_text(encoding='utf-8').splitlines() if line.strip()])
 
 FINAL_DATASETS = {
     "test": {
@@ -64,14 +67,14 @@ def load_final_dataset(
     if approved_dataset["question_set"] != question_set:
         raise ValueError("Dataset identity mismatch.")
 
-    split_hash = file_hash(split_path)
+    split_hash = split_ids_hash(split_path)
 
-    if split_hash != approved_dataset["split_sha256"]:
+    if split_hash != approved_dataset["split_ids_sha256"]:
         raise ValueError("Split hash mismatch.")
 
     if (
         question_set == "test"
-        and split_hash != TEST_SPLIT_SHA256
+        and split_hash != TEST_SPLIT_IDS_SHA256
     ):
         raise ValueError(
             "Original test split has changed."

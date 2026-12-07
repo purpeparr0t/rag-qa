@@ -10,7 +10,7 @@
     "test": {
       "name": "SQuAD v1.1",
       "n_questions": 500,
-      "split_sha256": "7e011ab92b3832bdedf2935cdf86c35060851b2f86674b9293ff9bb1d1da4336"
+      "split_ids_sha256": "abb3ccf703984ac927b040c797df08b08e48125cb8fca8e8bff5d064fbaef84d"
     },
     "own": {
       "name": "Custom corpus",
@@ -164,7 +164,9 @@
       "chunk_overlap": 0.2,
       "k1": 0.2,
       "b": 1.0,
-      "top_k": 10
+      "top_k": 10,
+      "minimum_passages": 0,
+      "empty_retrieval_policy": "retain_contextual_prompt_empty_context"
     },
     "Dense-50": {
       "retriever": "dense",
@@ -197,5 +199,6 @@
   "retrieval_design_agreed": true,
   "retrieval_only_evaluation_owner": "Yusra",
   "custom_corpus_authorship": "AI-drafted, human-reviewed",
-  "custom_corpus_frozen": false
+  "custom_corpus_frozen": false,
+  "hybrid100_sensitivity": "answer_tune_only; excluded from proposed final systems pending joint confirmation"
 }

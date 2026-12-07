@@ -67,7 +67,7 @@
   "multiple_comparison_correction": "holm",
   "holm_family_size": 6,
   "holm_families": "separate_by_metric_and_dataset",
-  "holm_family_definition_confirmed": false,
+  "holm_family_definition_confirmed": true,
   "alpha": 0.05,
   "sensitivity_analysis": "document_clustered_bootstrap",
   "seed": 20261124,

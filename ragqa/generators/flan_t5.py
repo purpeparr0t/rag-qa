@@ -210,6 +210,7 @@ class FlanT5Generator:
         # Metadata from the latest successful generation
         self.last_generation_info = None
         self.model_loading_info = None
+        self.allow_empty_context = False
 
     @property
     def is_loaded(self) -> bool:
@@ -493,7 +494,7 @@ class FlanT5Generator:
                 "an empty passage list."
             )
 
-        if mode == "Contextual" and not passages:
+        if mode == "Contextual" and not passages and not self.allow_empty_context:
             raise ValueError(
                 "Contextual generation requires "
                 "retrieved passages."
@@ -521,7 +522,8 @@ class FlanT5Generator:
             tokenizer=self._tokenizer,
             max_input_tokens=(
                 self.config.max_input_tokens
-            )
+            ),
+            allow_empty_context=self.allow_empty_context
         )
 
         # Generate without automatic input truncation.

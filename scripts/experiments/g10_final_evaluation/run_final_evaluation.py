@@ -112,10 +112,9 @@ def load_passages(system, dataset, questions):
                     f"Invalid passages: {qid}"
                 )
 
-            if len(passages) != 10:
-                raise ValueError(
-                    f"Expected 10 passages: {qid}"
-                )
+            minimum = 0 if system["retrieval_configuration"] == "BM25-50" else 10
+            if not minimum <= len(passages) <= 10:
+                raise ValueError(f"Expected {minimum}–10 passages: {qid}")
 
             seen_ids = set()
 

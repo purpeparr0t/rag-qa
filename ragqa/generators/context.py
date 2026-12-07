@@ -259,7 +259,8 @@ def prepare_model_input(
     prompt_id: str,
     budget_words: int,
     tokenizer: Any,
-    max_input_tokens: int = 512
+    max_input_tokens: int = 512,
+    *, allow_empty_context: bool = False
 ) -> PreparedModelInput:
     """Prepare model input without silently truncating
     questions or prompt instructions.
@@ -362,7 +363,7 @@ def prepare_model_input(
         budget_words
     )
 
-    if not prepared.context.strip():
+    if not prepared.context.strip() and not (allow_empty_context and not passages):
         raise ValueError(
             "Contextual input requires nonempty context"
         )
@@ -377,7 +378,8 @@ def prepare_model_input(
     prompt = build_prompt(
         prompt_id,
         question,
-        context
+        context,
+        allow_empty_context=allow_empty_context
     )
 
     initial_tokens = count_input_tokens(

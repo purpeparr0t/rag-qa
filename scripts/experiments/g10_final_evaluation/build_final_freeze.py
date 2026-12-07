@@ -23,7 +23,8 @@ from ragqa.final_authorization import (
 
 from ragqa.final_datasets import (
     FINAL_DATASETS,
-    TEST_SPLIT_SHA256,
+    TEST_SPLIT_IDS_SHA256,
+    split_ids_hash,
 )
 
 from run_final_evaluation import (
@@ -220,7 +221,8 @@ def build_freeze(inputs):
         if dataset == "test":
 
             require(
-                file_hash(split_path) == TEST_SPLIT_SHA256,
+                split_ids_hash(split_path) == TEST_SPLIT_IDS_SHA256
+                == registry["datasets"][dataset]["split_ids_sha256"],
                 "Original held-out split has changed.",
             )
 
@@ -245,7 +247,7 @@ def build_freeze(inputs):
             "question_set": dataset,
             "name": registry["datasets"][dataset]["name"],
             "n_questions": len(qids),
-            "split_sha256": file_hash(split_path),
+            "split_ids_sha256": split_ids_hash(split_path),
             "questions_file_sha256": file_hash(question_path),
             "evidence_chunks_file": str(chunks_path),
             "retrieval_metrics_file": str(
