@@ -12,6 +12,13 @@ embeddings in data/processed/).
     python scripts/evidence_coverage.py --machine win-i7-1355U
     python scripts/evidence_coverage.py --split answer_tune --machine win-i7-1355U
 
+Held-out sets (test, own) need --allow-test and are read from the recorded
+`run_retrieval.py --allow-test` runs only (never retrieved live), so coverage is computed on
+exactly the rankings the generator receives. For own, questions come from
+questions_own.jsonl and chunks from chunks_n{N}.jsonl + chunks_own_n{N}.jsonl (SQuAD + own).
+
+    python scripts/evidence_coverage.py --split test --allow-test --chunk-sizes 50 --machine win-i7-1355U
+
 Outputs in results/retrieval/: coverage_<split>_<machine>_<stamp>.csv (one row per setting
 and budget) and ..._perq.jsonl (per-question flags, for later bootstraps).
 """
@@ -78,12 +85,18 @@ def main() -> int:
     ap.add_argument("--splits", default="data/splits")
     ap.add_argument("--runs", default="results/retrieval")
     ap.add_argument("--out", default="results/retrieval")
+    ap.add_argument("--allow-test", action="store_true",
+                    help="allow the held-out sets (test, own); saved runs only")
     args = ap.parse_args()
-    if args.split in HELD_OUT:
-        ap.error(f"{args.split} is held out; coverage is a tuning measure")
+    held_out = args.split in HELD_OUT
+    if held_out and not args.allow_test:
+        ap.error(f"{args.split} is held out; pass --allow-test (only after the freeze)")
+    if held_out and args.live:
+        ap.error("held-out sets are never retrieved live; use the recorded --allow-test runs")
 
     processed, runs, out = Path(args.processed), Path(args.runs), Path(args.out)
-    qs = {q.qid: q for q in read_jsonl(processed / "questions_dev.jsonl", Question)}
+    qfile = "questions_own.jsonl" if args.split == "own" else "questions_dev.jsonl"
+    qs = {q.qid: q for q in read_jsonl(processed / qfile, Question)}
     questions = [qs[i] for i in read_ids(Path(args.splits) / f"{args.split}.txt")]
     print(f"split={args.split} ({len(questions)} q)  machine={args.machine}  "
           f"budgets={args.budgets}")
@@ -91,8 +104,14 @@ def main() -> int:
     rows, perq, flags, bad = [], [], {}, 0
     for n in args.chunk_sizes:
         chunks = {c["chunk_id"]: c for c in read_jsonl(processed / f"chunks_n{n}.jsonl")}
+        if args.split == "own":
+            chunks.update((c["chunk_id"], c)
+                          for c in read_jsonl(processed / f"chunks_own_n{n}.jsonl"))
         for ret in args.retrievers:
             got = None if args.live else saved_rankings(runs, ret, n, args.split)
+            if got is None and held_out:
+                raise SystemExit(f"{ret} N={n}: no recorded {args.split} run in {runs}; "
+                                 f"run run_retrieval.py --split {args.split} --allow-test first")
             t0 = time.perf_counter()
             ranks, source = got or live_rankings(ret, n, questions, processed)
             missing = [q.qid for q in questions if q.qid not in ranks]
