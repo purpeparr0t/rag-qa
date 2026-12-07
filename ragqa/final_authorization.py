@@ -9,6 +9,7 @@ from ragqa.evaluation import canonical_hash, file_hash
 
 
 REQUIRED_SOURCES = frozenset({
+    "requirements-lock-windows-batool.txt",
     "ragqa/config.py",
     "ragqa/env.py",
     "ragqa/evaluation.py",

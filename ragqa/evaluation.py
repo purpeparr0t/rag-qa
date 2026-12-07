@@ -579,6 +579,10 @@ def run_evaluation(
                 )
 
     mode = generator.config.generation_mode
+    allow_empty = (question_set in ("test", "own")
+                   and approved_system["retrieval_configuration"] == "BM25-50")
+    if hasattr(generator, "allow_empty_context"):
+        generator.allow_empty_context = allow_empty
 
     if mode == "Closed-book":
 
@@ -594,7 +598,7 @@ def run_evaluation(
                 "Passage mapping does not match questions."
             )
 
-        if any(
+        if not allow_empty and any(
             not passages_by_qid[qid]
             for qid in qids
         ):

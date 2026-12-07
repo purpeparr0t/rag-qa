@@ -82,7 +82,8 @@ def verify_prompt_integrity() -> bool:
 def build_prompt(
     prompt_id: str,
     question: str,
-    context: str = ""
+    context: str = "",
+    *, allow_empty_context: bool = False
 ) -> str:
     """Construct a prompt using an exact registered template.
 
@@ -120,7 +121,7 @@ def build_prompt(
 
     if spec.generation_mode == "Contextual":
 
-        if not context.strip():
+        if not context.strip() and not (allow_empty_context and context == ""):
             raise ValueError(
                 "Contextual prompts require nonempty context"
             )

@@ -65,7 +65,20 @@ def assess_final_evidence(
         raise ValueError("Unknown generation mode.")
 
     if not passages:
-        raise ValueError("Missing contextual passages.")
+        if (metadata["passage_ids"] or metadata["context_words"] <= 0
+            or any(metadata[k] != 0 for k in ("original_context_words", "word_budget_context_words", "actual_context_words"))
+            or any(metadata[k] for k in ("word_truncated", "token_truncated", "context_truncated"))
+            or not 0 < metadata["input_tokens"] <= 512):
+            raise ValueError("Invalid empty contextual metadata.")
+        abstention = is_abstention(prediction)
+        return {
+            "retrieval_coverage": 0, "word_coverage": 0, "evidence_available": 0,
+            "evidence_loss_category": "retrieval_miss",
+            "false_abstention_proxy": 0,
+            "appropriate_abstention_proxy": int(abstention),
+            "unsupported_answer_proxy": int(not abstention and bool(prediction.strip())),
+            "exact_match_without_annotated_evidence": int(em == 1),
+        }
 
     ids = [p["passage_id"] for p in passages]
 
