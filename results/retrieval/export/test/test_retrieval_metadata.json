@@ -1,0 +1,123 @@
+{
+  "split": "test",
+  "questions": 500,
+  "chunk_size": 50,
+  "top_k": 10,
+  "collection": "squad",
+  "split_file": "test.txt",
+  "split_ids_sha256": "abb3ccf703984ac927b040c797df08b08e48125cb8fca8e8bff5d064fbaef84d",
+  "chunk_files": {
+    "chunks_n50.jsonl": "15e74b8e1c7676b560b78694c8aca678ba0b7d7d340fe7ebe16d7776226718e5"
+  },
+  "exported_utc": "20261208T125204Z",
+  "git_at_export": "cd7cef8d8500561b22a76d58f7d0052d3f66ecb4",
+  "short_rankings": {
+    "BM25-50": {
+      "5726446a89cfff1900a8404d": 2,
+      "57296de03f37b3190047839c": 1
+    }
+  },
+  "sources": {
+    "BM25-50": {
+      "run_file": "20261208T125016Z_bm25_n50_test_win-i7-1355U.jsonl",
+      "run_sha256": "869af8bab45394840b0d0380551b0750ea2fb8fc059c323df9ca411b09fb241a",
+      "meta_file": "20261208T125016Z_bm25_n50_test_win-i7-1355U.meta.json",
+      "machine": "win-i7-1355U",
+      "created_utc": "20261208T125016Z",
+      "git_at_run": "cd7cef8",
+      "config": {
+        "retriever": "bm25",
+        "collection": "squad",
+        "chunk_size": 50,
+        "k1": 0.2,
+        "b": 1.0,
+        "depth": 10,
+        "tokenizer": "lower+\\w+ minus stop words, no stemming"
+      }
+    },
+    "Dense-50": {
+      "run_file": "20261208T125021Z_dense_n50_test_win-i7-1355U.jsonl",
+      "run_sha256": "9870e7d63c16c76d5433e71c8f55543b6bbdfd59f408590d9429f8d7d44ba70a",
+      "meta_file": "20261208T125021Z_dense_n50_test_win-i7-1355U.meta.json",
+      "machine": "win-i7-1355U",
+      "created_utc": "20261208T125021Z",
+      "git_at_run": "cd7cef8",
+      "config": {
+        "retriever": "dense",
+        "collection": "squad",
+        "chunk_size": 50,
+        "depth": 10,
+        "model": "sentence-transformers/all-MiniLM-L6-v2",
+        "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "normalized": true,
+        "truncation": {
+          "max_seq_length": 256,
+          "n_texts": 61546,
+          "n_truncated": 0,
+          "truncation_rate": 0.0,
+          "tokens_mean": 67.0,
+          "tokens_p95": 81,
+          "tokens_max": 239
+        }
+      }
+    },
+    "RET05": {
+      "run_file": "20261208T125057Z_hybrid_n50_test_win-i7-1355U.jsonl",
+      "run_sha256": "c36ca13afea137944fcca6cf5e5a754ccd7420d909b7311a59465e031861595b",
+      "meta_file": "20261208T125057Z_hybrid_n50_test_win-i7-1355U.meta.json",
+      "machine": "win-i7-1355U",
+      "created_utc": "20261208T125057Z",
+      "git_at_run": "cd7cef8",
+      "config": {
+        "retriever": "hybrid",
+        "collection": "squad",
+        "fusion": "rrf",
+        "chunk_size": 50,
+        "depth": 10,
+        "rrf_k": 1.0,
+        "candidate_depth": 100,
+        "bm25": {
+          "k1": 0.2,
+          "b": 1.0,
+          "source": "tuned (D18)",
+          "tokenizer": "lower+\\w+ minus stop words, no stemming"
+        },
+        "dense": {
+          "model": "sentence-transformers/all-MiniLM-L6-v2",
+          "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+          "normalized": true,
+          "truncation": {
+            "max_seq_length": 256,
+            "n_texts": 61546,
+            "n_truncated": 0,
+            "truncation_rate": 0.0,
+            "tokens_mean": 67.0,
+            "tokens_p95": 81,
+            "tokens_max": 239
+          }
+        }
+      }
+    }
+  },
+  "outputs": {
+    "test_BM25-50_passages.json": {
+      "sha256": "b48db1557f0366c21bc88c90ccc7e5aabf89e000d56b1a6097d90f7625700431",
+      "canonical_sha256": "e54ef36668dcbd95cc2ae48026a3488492ff7e2cdce4d3119b4c8aca4172dbae"
+    },
+    "test_Dense-50_passages.json": {
+      "sha256": "ef5e8aa9debad02c4c7f46888f3ab17fc73a1315c2303e46f3da4e86bd68589c",
+      "canonical_sha256": "6e7487f41d86b42baa388c98673e5b864bddb53fd7e281eaafb0f2dff23e2e70"
+    },
+    "test_RET05_passages.json": {
+      "sha256": "06f66c05f71377549e1ef185950b31bc554172ff2fda05741676cf520992a0aa",
+      "canonical_sha256": "ff7057ac550672f17765a0219f70b2a375186144e1ba115604ca4d2823aba504"
+    },
+    "test_chunks_n50_retrieved.jsonl": {
+      "sha256": "2b7600dfdd3013e7bbd8e7877981575891ac3f825f4532bf5987bbdd73b383a7",
+      "chunks": 6481
+    },
+    "test_retrieval_metrics.json": {
+      "sha256": "632b2e79a50ec38b4bd06c9a149206cb5fc8a2c41aa8e14d00a1589ac2342327"
+    }
+  }
+}

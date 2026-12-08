@@ -1,0 +1,66 @@
+{
+  "split": "own",
+  "questions": 51,
+  "chunk_size": 50,
+  "budgets_words": [
+    100,
+    200,
+    300
+  ],
+  "systems": {
+    "BM25-50": {
+      "retriever": "bm25",
+      "run_id": "20261208T125205Z_bm25_n50_own_win-i7-1355U",
+      "recall@1": 0.4902,
+      "recall@3": 0.7647,
+      "recall@5": 0.8039,
+      "recall@10": 0.902,
+      "mrr": 0.6273,
+      "ndcg@10": 0.6666,
+      "lenient_recall@1": 0.5098,
+      "lenient_recall@3": 0.7647,
+      "lenient_recall@5": 0.8039,
+      "lenient_recall@10": 0.902,
+      "coverage@100w": 0.6275,
+      "coverage@200w": 0.7843,
+      "coverage@300w": 0.8431,
+      "ms_per_question": 1.2698392155488916
+    },
+    "Dense-50": {
+      "retriever": "dense",
+      "run_id": "20261208T125209Z_dense_n50_own_win-i7-1355U",
+      "recall@1": 0.5882,
+      "recall@3": 0.7843,
+      "recall@5": 0.8039,
+      "recall@10": 0.8431,
+      "mrr": 0.6868,
+      "ndcg@10": 0.7109,
+      "lenient_recall@1": 0.6078,
+      "lenient_recall@3": 0.7843,
+      "lenient_recall@5": 0.8235,
+      "lenient_recall@10": 0.8824,
+      "coverage@100w": 0.7255,
+      "coverage@200w": 0.8039,
+      "coverage@300w": 0.8235,
+      "ms_per_question": 26.89170783988255
+    },
+    "RET05": {
+      "retriever": "hybrid",
+      "run_id": "20261208T125228Z_hybrid_n50_own_win-i7-1355U",
+      "recall@1": 0.5098,
+      "recall@3": 0.8039,
+      "recall@5": 0.8824,
+      "recall@10": 0.9608,
+      "mrr": 0.6755,
+      "ndcg@10": 0.7229,
+      "lenient_recall@1": 0.5294,
+      "lenient_recall@3": 0.8039,
+      "lenient_recall@5": 0.8824,
+      "lenient_recall@10": 0.9608,
+      "coverage@100w": 0.7451,
+      "coverage@200w": 0.8431,
+      "coverage@300w": 0.902,
+      "ms_per_question": 29.346956862319335
+    }
+  }
+}

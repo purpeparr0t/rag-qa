@@ -1,0 +1,121 @@
+{
+  "split": "own",
+  "questions": 51,
+  "chunk_size": 50,
+  "top_k": 10,
+  "collection": "squad+own",
+  "split_file": "own.txt",
+  "split_ids_sha256": "fb8cae2dbee02c1c5ba211f46e0d05a45d1336d64ee9f3b477590ae51b98826c",
+  "chunk_files": {
+    "chunks_n50.jsonl": "15e74b8e1c7676b560b78694c8aca678ba0b7d7d340fe7ebe16d7776226718e5",
+    "chunks_own_n50.jsonl": "3b0d9d0db58ab27249891a8dfaf8ace9d02ca896c52ef11505ebb6ee1197cb96"
+  },
+  "exported_utc": "20261208T125247Z",
+  "git_at_export": "cd7cef8d8500561b22a76d58f7d0052d3f66ecb4",
+  "short_rankings": {},
+  "sources": {
+    "BM25-50": {
+      "run_file": "20261208T125205Z_bm25_n50_own_win-i7-1355U.jsonl",
+      "run_sha256": "82c36253416f5bd279920d6255aa2c4a82d79a7fed0376c2b13839b198d2634f",
+      "meta_file": "20261208T125205Z_bm25_n50_own_win-i7-1355U.meta.json",
+      "machine": "win-i7-1355U",
+      "created_utc": "20261208T125205Z",
+      "git_at_run": "cd7cef8",
+      "config": {
+        "retriever": "bm25",
+        "collection": "squad+own",
+        "chunk_size": 50,
+        "k1": 0.2,
+        "b": 1.0,
+        "depth": 10,
+        "tokenizer": "lower+\\w+ minus stop words, no stemming"
+      }
+    },
+    "Dense-50": {
+      "run_file": "20261208T125209Z_dense_n50_own_win-i7-1355U.jsonl",
+      "run_sha256": "74f23c100a5c4d71bd86bfec2342c83d27581c49ea209f77b8ca300429b3f177",
+      "meta_file": "20261208T125209Z_dense_n50_own_win-i7-1355U.meta.json",
+      "machine": "win-i7-1355U",
+      "created_utc": "20261208T125209Z",
+      "git_at_run": "cd7cef8",
+      "config": {
+        "retriever": "dense",
+        "collection": "squad+own",
+        "chunk_size": 50,
+        "depth": 10,
+        "model": "sentence-transformers/all-MiniLM-L6-v2",
+        "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+        "normalized": true,
+        "truncation": {
+          "max_seq_length": 256,
+          "n_texts": 61915,
+          "n_truncated": 0,
+          "truncation_rate": 0.0,
+          "tokens_mean": 67.0,
+          "tokens_p95": 82,
+          "tokens_p95_note": "max over parts",
+          "tokens_max": 239
+        }
+      }
+    },
+    "RET05": {
+      "run_file": "20261208T125228Z_hybrid_n50_own_win-i7-1355U.jsonl",
+      "run_sha256": "996a6942f2426bc846149230543695781aa41acba1173adc882d396b4d8e9c58",
+      "meta_file": "20261208T125228Z_hybrid_n50_own_win-i7-1355U.meta.json",
+      "machine": "win-i7-1355U",
+      "created_utc": "20261208T125228Z",
+      "git_at_run": "cd7cef8",
+      "config": {
+        "retriever": "hybrid",
+        "collection": "squad+own",
+        "fusion": "rrf",
+        "chunk_size": 50,
+        "depth": 10,
+        "rrf_k": 1.0,
+        "candidate_depth": 100,
+        "bm25": {
+          "k1": 0.2,
+          "b": 1.0,
+          "source": "tuned (D18)",
+          "tokenizer": "lower+\\w+ minus stop words, no stemming"
+        },
+        "dense": {
+          "model": "sentence-transformers/all-MiniLM-L6-v2",
+          "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+          "normalized": true,
+          "truncation": {
+            "max_seq_length": 256,
+            "n_texts": 61915,
+            "n_truncated": 0,
+            "truncation_rate": 0.0,
+            "tokens_mean": 67.0,
+            "tokens_p95": 82,
+            "tokens_p95_note": "max over parts",
+            "tokens_max": 239
+          }
+        }
+      }
+    }
+  },
+  "outputs": {
+    "own_BM25-50_passages.json": {
+      "sha256": "25f6a39a7272ee189e352efe961eaea55b2e8d200c945130f0e0920bde4061e4",
+      "canonical_sha256": "a4682800f638fe362c9ac5e65974c5207722d8ca81b3c51314b1775055e395b6"
+    },
+    "own_Dense-50_passages.json": {
+      "sha256": "f45bdddcf35506f44892562c418bd9da789ac68ee90862e10c26075105c131bb",
+      "canonical_sha256": "d9a07e1cf0a246c6f6ba64af08cce822729b6db22cea02526229f1ebe7182a65"
+    },
+    "own_RET05_passages.json": {
+      "sha256": "b2a3642ad043d36cc7635fb4f0958eb943a2e0eecf1da7801bca0fe0f374ae12",
+      "canonical_sha256": "2b13a023c48b9d406b446e509ff8d022704435deef8a61dc80de01ad2c085b60"
+    },
+    "own_chunks_n50_retrieved.jsonl": {
+      "sha256": "b1adbe85aad79afbc359655fb1e991d31b17919cdc808a91f0c1b4975f60d87d",
+      "chunks": 411
+    },
+    "own_retrieval_metrics.json": {
+      "sha256": "7bee4f7c717581054e961f34f528b5823cb55dc7242f0540f42a7fdbbbe36c46"
+    }
+  }
+}

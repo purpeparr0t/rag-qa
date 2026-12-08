@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "run_id": "20261208T125016Z_bm25_n50_test_win-i7-1355U",
+    "created_utc": "20261208T125016Z",
+    "machine": "win-i7-1355U",
+    "backend": "numpy-cpu",
+    "question_set": "test",
+    "config": {
+      "retriever": "bm25",
+      "collection": "squad",
+      "chunk_size": 50,
+      "k1": 0.2,
+      "b": 1.0,
+      "depth": 10,
+      "tokenizer": "lower+\\w+ minus stop words, no stemming"
+    },
+    "versions": {
+      "python": "3.14.10",
+      "numpy": "2.5.5",
+      "git": "cd7cef8"
+    },
+    "seed": 20261124,
+    "schema_version": 1
+  },
+  "metrics": {
+    "recall@1": 0.566,
+    "recall@3": 0.742,
+    "recall@5": 0.77,
+    "recall@10": 0.82,
+    "mrr": 0.659229365079365,
+    "ndcg@10": 0.6612486241338955,
+    "lenient_recall@1": 0.598,
+    "lenient_recall@3": 0.776,
+    "lenient_recall@5": 0.802,
+    "lenient_recall@10": 0.848
+  },
+  "ms_per_question": 1.0051568001508713
+}
