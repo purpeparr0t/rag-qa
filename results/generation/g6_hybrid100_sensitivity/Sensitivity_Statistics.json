@@ -1,0 +1,30 @@
+{
+  "comparison_direction": "Hybrid50 minus Hybrid100",
+  "n_paired_questions": 200,
+  "mean_f1_difference": 0.03827146464646465,
+  "mean_em_difference": 0.025000000000000022,
+  "paired_bootstrap": {
+    "mean_difference": 0.03827146464646465,
+    "ci_lower": -0.020367122113997112,
+    "ci_upper": 0.09669384018759018,
+    "n_resamples": 10000,
+    "n_questions": 200
+  },
+  "paired_permutation": 0.20457954204579543,
+  "exact_mcnemar": {
+    "leader_only_correct": 24,
+    "alternative_only_correct": 19,
+    "discordant_pairs": 43,
+    "p_value": 0.542384011856484
+  },
+  "document_clustered_bootstrap": {
+    "mean_difference": 0.03827146464646465,
+    "ci_lower": -0.03815876792691989,
+    "ci_upper": 0.11044319733356452,
+    "n_documents": 46,
+    "n_questions": 200,
+    "n_resamples": 10000
+  },
+  "interpretation": "Exploratory sensitivity analysis",
+  "held_out_test_evaluated": false
+}

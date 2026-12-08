@@ -1,0 +1,20 @@
+{
+  "experiment": "Hybrid100 sensitivity",
+  "configuration_id": "C08",
+  "retrieval_configuration": "RET04",
+  "question_set": "answer_tune",
+  "questions": 200,
+  "passages": 2000,
+  "evidence_records": 200,
+  "expected_evidence_coverage": 0.755,
+  "retrieval_cache_sha256": "f8f87e039c1b35a4d3cf79ba8f1d2bc839da9a7d07fc0126e1c610b43aef3624",
+  "evidence_csv_sha256": "db4e4c2ff91926fa4fdab43deb624e100bab0b5592583bd4dfb930edc8a2300f",
+  "registry_sha256": "d380f28e408807dc9d82a26cd61d5ba64430db74ac8c787c054106b45c2d99eb",
+  "machine": "win-batool-personal",
+  "backend": "cpu",
+  "cpu_threads": 4,
+  "seed": 20261124,
+  "generation_started": false,
+  "held_out_test_evaluated": false,
+  "status": "PASS"
+}

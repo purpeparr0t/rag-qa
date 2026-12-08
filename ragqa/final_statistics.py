@@ -205,13 +205,17 @@ def analyze_dataset(
             seed=seed,
         )
 
-        cluster = clustered_bootstrap(
-            f1_a,
-            f1_b,
-            a["doc_id"].tolist(),
-            n_boot=n_boot,
-            seed=seed,
-        )
+        # D28: clustered sensitivity is restricted to test.
+        cluster = None
+
+        if dataset == "test":
+            cluster = clustered_bootstrap(
+                f1_a,
+                f1_b,
+                a["doc_id"].tolist(),
+                n_boot=n_boot,
+                seed=seed,
+            )
 
         f1_p = paired_permutation_test(
             f1_a,
@@ -247,10 +251,10 @@ def analyze_dataset(
             "f1_ci_upper": boot["ci_upper"],
 
             "f1_cluster_ci_lower":
-                cluster["ci_lower"],
+                cluster["ci_lower"] if cluster is not None else None,
 
             "f1_cluster_ci_upper":
-                cluster["ci_upper"],
+                cluster["ci_upper"] if cluster is not None else None,
 
             "f1_p_value": f1_p,
 

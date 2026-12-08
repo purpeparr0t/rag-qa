@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "configuration_id": "C08",
+  "completed_predictions": 200,
+  "new_predictions_this_session": 0,
+  "paired_questions": 200,
+  "evidence_alignment": "PASS",
+  "model_loaded_this_session": false,
+  "held_out_test_evaluated": false,
+  "comparison_scope": "Tuned retrieval configurations",
+  "comparison_csv_sha256": "f1fba88b7d207c57936dff20fea56e2ce598157ea002f54cf4ade19069491a72",
+  "enriched_predictions_sha256": "4294fde60e993512fa6f6def89a15fc42a960cb50012c692c8af881011b782ed",
+  "statistics_sha256": "df4b11ba0ff1f5afdfd65b0834d3bd0f897ebae42ccc5b2c5fe0ba7d7b9c33d7"
+}
