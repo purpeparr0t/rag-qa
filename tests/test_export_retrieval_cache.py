@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from ragqa.evaluation import canonical_hash  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 EXPORT = ROOT / "scripts" / "export_retrieval_cache.py"
@@ -137,7 +138,7 @@ def test_export_writes_valid_caches(tmp_path):
             .splitlines()]
     assert {c["chunk_id"] for c in used} == {c["chunk_id"] for c in CHUNKS}
     assert all("covers_qids" in c and c["chunk_size"] == 50 for c in used)
-    assert meta["split_ids_sha256"] == hashlib.sha256(b"q1\nq2").hexdigest()
+    assert meta["split_ids_sha256"] == canonical_hash(["q1", "q2"])
 
 
 def test_coverage_reflects_rank_order(tmp_path):
