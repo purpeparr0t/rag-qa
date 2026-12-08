@@ -1,7 +1,7 @@
 {
-  "protocol_version": "0.2-draft",
+  "protocol_version": "1.0",
   "experiment": "G10_Final_Evaluation",
-  "status": "DRAFT",
+  "status": "FROZEN",
   "machine": "win-batool-personal",
   "backend": "cpu",
   "cpu_threads": 4,
@@ -15,7 +15,8 @@
     "own": {
       "name": "Custom corpus",
       "n_questions": 51,
-      "provisional": true
+      "provisional": false,
+      "split_ids_sha256": "fb8cae2dbee02c1c5ba211f46e0d05a45d1336d64ee9f3b477590ae51b98826c"
     }
   },
   "systems": {
@@ -153,9 +154,9 @@
     "mean_generation_latency_s"
   ],
   "warmup_excluded": true,
-  "team_approved": false,
-  "held_out_test_permitted": false,
-  "final_execution_permitted": false,
+  "team_approved": true,
+  "held_out_test_permitted": true,
+  "final_execution_permitted": true,
   "source_g6_registry_sha256": "d380f28e408807dc9d82a26cd61d5ba64430db74ac8c787c054106b45c2d99eb",
   "retrieval_configurations": {
     "BM25-50": {
@@ -199,6 +200,10 @@
   "retrieval_design_agreed": true,
   "retrieval_only_evaluation_owner": "Yusra",
   "custom_corpus_authorship": "AI-drafted, human-reviewed",
-  "custom_corpus_frozen": false,
-  "hybrid100_sensitivity": "answer_tune_only; excluded from proposed final systems pending joint confirmation"
+  "custom_corpus_frozen": true,
+  "hybrid100_sensitivity": "Completed on answer_tune only; G6-C08-RET04-win-batool-v1; exploratory; excluded from final systems",
+  "approval_reference": "D28",
+  "decoder_llm": "excluded_by_D28",
+  "latency_reporting": "descriptive_only",
+  "joint_execution_approval_required": true
 }

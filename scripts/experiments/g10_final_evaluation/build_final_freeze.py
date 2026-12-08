@@ -131,6 +131,41 @@ def build_freeze(inputs):
     registry = read_json(registry_path)
     protocol = read_json(protocol_path)
 
+    # D28 protocol approval is necessary but does not
+    # replace the separate execution authorization.
+    require(
+        registry["status"] == "FROZEN"
+        and protocol["status"] == "FROZEN",
+        "D28 protocol has not been frozen.",
+    )
+
+    for flag in (
+        "team_approved",
+        "held_out_test_permitted",
+        "final_execution_permitted",
+        "custom_corpus_frozen",
+    ):
+        require(
+            registry.get(flag) is True,
+            f"Registry approval missing: {flag}",
+        )
+
+    require(
+        protocol.get("team_approved") is True
+        and protocol.get("held_out_test_permitted") is True,
+        "Statistical protocol is unapproved.",
+    )
+
+    require(
+        protocol.get("sensitivity_analysis_datasets") == ["test"],
+        "D28 clustered bootstrap scope mismatch.",
+    )
+
+    require(
+        registry["datasets"]["own"]["provisional"] is False,
+        "Own corpus remains provisional.",
+    )
+
     require(
         protocol["holm_families"]
         == "separate_by_metric_and_dataset",
@@ -216,6 +251,12 @@ def build_freeze(inputs):
             len(qids)
             == registry["datasets"][dataset]["n_questions"],
             f"Unexpected question count: {dataset}",
+        )
+
+        require(
+            split_ids_hash(split_path)
+            == registry["datasets"][dataset]["split_ids_sha256"],
+            f"Registered split hash mismatch: {dataset}",
         )
 
         if dataset == "test":

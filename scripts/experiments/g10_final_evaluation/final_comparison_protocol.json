@@ -1,7 +1,7 @@
 {
-  "protocol_version": "0.1-draft",
+  "protocol_version": "1.0",
   "experiment": "G10_Final_Evaluation",
-  "status": "DRAFT",
+  "status": "FROZEN",
   "datasets": [
     "test",
     "own"
@@ -76,7 +76,26 @@
   "cpu_threads": 4,
   "warmup_excluded": true,
   "comparisons_agreed": true,
-  "team_approved": false,
-  "held_out_test_permitted": false,
-  "post_test_tuning_permitted": false
+  "team_approved": true,
+  "held_out_test_permitted": true,
+  "post_test_tuning_permitted": false,
+  "approval_reference": "D28",
+  "sensitivity_analysis_datasets": [
+    "test"
+  ],
+  "latency_reporting": "descriptive_only",
+  "descriptive_only_metrics": [
+    "mean_contains",
+    "annotated_evidence_coverage",
+    "mean_generation_latency_s"
+  ],
+  "failure_analysis": {
+    "dataset": "test",
+    "system_id": "S05",
+    "eligibility": "em == 0",
+    "sample_size": 50,
+    "sampling": "random_without_replacement",
+    "seed": 20261124,
+    "if_fewer_than_sample_size": "analyze_all"
+  }
 }
