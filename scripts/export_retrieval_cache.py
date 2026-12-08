@@ -53,6 +53,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from ragqa.config import BM25_TUNED, RRF_DEPTH, RRF_K_TUNED  # noqa: E402
 from ragqa.evidence import context_coverage  # noqa: E402
+from ragqa.final_datasets import split_ids_hash  # noqa: E402
 from ragqa.schema import Question, read_jsonl  # noqa: E402
 from ragqa.squad_data import read_ids  # noqa: E402
 
@@ -242,7 +243,8 @@ def main() -> int:
         "split": split, "questions": len(qids), "chunk_size": n, "top_k": DEPTH,
         "collection": next(iter(collections - {None}), None),
         "split_file": split_file.name,
-        "split_ids_sha256": hashlib.sha256("\n".join(qids).encode("utf-8")).hexdigest(),
+        # same hash as Track G's registry and freeze builder (ragqa.final_datasets, D29)
+        "split_ids_sha256": split_ids_hash(split_file),
         "chunk_files": {f.name: file_sha256(f) for f in chunk_files},
         "exported_utc": time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()),
         "git_at_export": git_commit(),
