@@ -1,6 +1,7 @@
 """Build the final experiment freeze without running inference."""
 
 import argparse
+import hashlib
 import json
 import subprocess
 
@@ -58,6 +59,15 @@ def read_json(path):
     return json.loads(
         Path(path).read_text(encoding="utf-8-sig")
     )
+
+
+
+def lf_file_hash(path):
+    """Portable SHA-256 with LF-normalized line endings."""
+    data = Path(path).read_bytes()
+    return hashlib.sha256(
+        data.replace(b"\r\n", b"\n")
+    ).hexdigest()
 
 
 def git(*args):
@@ -131,6 +141,11 @@ def build_freeze(inputs):
     registry = read_json(registry_path)
     protocol = read_json(protocol_path)
 
+    require(
+        registry.get("final_execution_permitted") is False,
+        "Execution permission must remain false before joint approval.",
+    )
+
     # D28 protocol approval is necessary but does not
     # replace the separate execution authorization.
     require(
@@ -142,7 +157,6 @@ def build_freeze(inputs):
     for flag in (
         "team_approved",
         "held_out_test_permitted",
-        "final_execution_permitted",
         "custom_corpus_frozen",
     ):
         require(
@@ -218,6 +232,7 @@ def build_freeze(inputs):
         )
 
     datasets = {}
+    portable_export_hashes = {}
 
     for dataset in ("test", "own"):
 
@@ -297,6 +312,82 @@ def build_freeze(inputs):
             "retrieval_metadata_file": str(
                 freeze_file(spec["retrieval_metadata_file"])
             ),
+        }
+
+
+        metadata_path = Path(
+            datasets[dataset]["retrieval_metadata_file"]
+        )
+        metadata = read_json(metadata_path)
+
+        require(
+            metadata["split"] == dataset
+            and metadata["questions"] == len(qids)
+            and metadata["chunk_size"] == 50
+            and metadata["top_k"] == 10,
+            f"Export metadata mismatch: {dataset}",
+        )
+
+        require(
+            metadata["split_ids_sha256"]
+            == datasets[dataset]["split_ids_sha256"],
+            f"Export split hash mismatch: {dataset}",
+        )
+
+        export_paths = [
+            chunks_path,
+            Path(datasets[dataset]["retrieval_metrics_file"]),
+        ]
+
+        export_paths.extend(
+            Path(value).resolve()
+            for value in spec["retrieval_caches"].values()
+        )
+
+        require(
+            {p.name for p in export_paths}
+            == set(metadata["outputs"]),
+            f"Export file list mismatch: {dataset}",
+        )
+
+        portable = {}
+
+        for export_path in export_paths:
+
+            expected = metadata["outputs"][export_path.name]
+            digest = lf_file_hash(export_path)
+
+            require(
+                digest == expected["sha256"],
+                f"LF export hash mismatch: {export_path.name}",
+            )
+
+            entry = {"lf_sha256": digest}
+
+            if export_path.name.endswith("_passages.json"):
+
+                mapping = read_json(export_path)
+
+                require(
+                    list(mapping) == qids,
+                    f"Export question order mismatch: {export_path.name}",
+                )
+
+                canonical = canonical_hash(mapping)
+
+                require(
+                    canonical == expected["canonical_sha256"],
+                    f"Canonical hash mismatch: {export_path.name}",
+                )
+
+                entry["canonical_sha256"] = canonical
+
+            portable[export_path.name] = entry
+
+        portable_export_hashes[dataset] = {
+            "split_ids_sha256": metadata["split_ids_sha256"],
+            "metadata_lf_sha256": lf_file_hash(metadata_path),
+            "files": portable,
         }
 
         chunks = load_frozen_evidence_chunks(
@@ -418,6 +509,7 @@ def build_freeze(inputs):
         "statistical_protocol": protocol,
         "source_hashes": source_hashes,
         "frozen_file_hashes": frozen_files,
+        "portable_export_hashes": portable_export_hashes,
         "custom_corpus_frozen": True,
         "holm_family_definition_confirmed": True,
         "retrieval_authorization_reference":

@@ -1,4 +1,4 @@
-﻿import json
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -51,11 +51,11 @@ def test_d28_registry_approved():
     )
 
     assert registry["status"] == "FROZEN"
+    assert registry["final_execution_permitted"] is False
 
     for flag in (
         "team_approved",
         "held_out_test_permitted",
-        "final_execution_permitted",
         "custom_corpus_frozen",
         "joint_execution_approval_required"
     ):

@@ -156,7 +156,7 @@
   "warmup_excluded": true,
   "team_approved": true,
   "held_out_test_permitted": true,
-  "final_execution_permitted": true,
+  "final_execution_permitted": false,
   "source_g6_registry_sha256": "d380f28e408807dc9d82a26cd61d5ba64430db74ac8c787c054106b45c2d99eb",
   "retrieval_configurations": {
     "BM25-50": {
