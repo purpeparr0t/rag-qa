@@ -56,10 +56,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("question", nargs="*")
     ap.add_argument("--retriever", choices=KINDS, default="hybrid")
-    ap.add_argument("--chunk-size", type=int, default=100, choices=config.CHUNK_SIZES_WORDS)
-    ap.add_argument("--k", type=int, default=5, help="chunks retrieved and shown")
-    ap.add_argument("--budget", type=int, default=config.CONTEXT_BUDGET_WORDS,
-                    help="context budget in words")
+    # defaults = final system S05 (D28): N 50, top 10, 200-word budget
+    ap.add_argument("--chunk-size", type=int, default=50, choices=config.CHUNK_SIZES_WORDS)
+    ap.add_argument("--k", type=int, default=10, help="chunks retrieved and shown")
+    ap.add_argument("--budget", type=int, default=200, help="context budget in words")
     ap.add_argument("--generator", choices=["stub", "flan-t5"], default="stub")
     ap.add_argument("--closed-book", action="store_true")
     ap.add_argument("--with-own", action="store_true",

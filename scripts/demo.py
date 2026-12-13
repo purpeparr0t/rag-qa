@@ -6,8 +6,14 @@
 Shows the question, the top-k chunks with scores (marking those that fit the context budget),
 the answer, and closed-book vs RAG side by side. Every answer goes through the same LangChain
 chain as scripts/ask.py (ragqa/lc_pipeline.py), with the tuned retrievers (D18, D21). Runs
-locally only (no public share link). Example questions come from retrieval_tune, never from
-the held-out test or own sets.
+locally only (no public share link).
+
+Defaults match the frozen final system S05 (D28): hybrid RRF (k_RRF 1), N = 50 words, top 10
+chunks, 200-word context budget, prompt RAG_P6, greedy. Switching the prompt to RAG_P1 gives
+S04, so the abstention prompt can be shown on the same retrieved chunks.
+
+The curated examples come from the answer-tuning set (never the held-out test or own sets);
+docs/DEMO_SCRIPT.md lists what each one shows.
 """
 
 from __future__ import annotations
@@ -23,6 +29,19 @@ from ragqa import config  # noqa: E402
 from ragqa.retrievers.load import KINDS  # noqa: E402
 
 MODES = ("RAG", "Closed-book", "Both")
+PROMPTS = {"RAG_P6 (final system S05, may answer Unknown)": "RAG_P6",
+           "RAG_P1 (baseline S04)": "RAG_P1"}
+DEFAULT_N, DEFAULT_K, DEFAULT_BUDGET = 50, 10, 200
+
+# Answer-tuning questions chosen from the C08/C02 tuning predictions (results/generation/
+# g6_full_grid). See docs/DEMO_SCRIPT.md for the expected behaviour of each.
+DEMO_QUESTIONS = [
+    "What coach left the Broncos after the season prior to Super Bowl 50?",
+    "Where did the Broncos practice for the Super Bowl?",
+    "How many Doctor Who episodes have been shown, in total?",
+    "What enemy of Doctor Who is also a Time Lord?",
+    "In what country can most of the Amazon rainforest be found?",
+]
 TABLE_HEADERS = ["rank", "in context", "score", "chunk", "text"]
 
 
@@ -60,9 +79,11 @@ class Pipelines:
                                                collection=collection)
         return self._retrievers[key]
 
-    def chain(self, kind: str, n: int, collection: str, k: int, budget: int):
+    def chain(self, kind: str, n: int, collection: str, k: int, budget: int,
+              prompt: str | None = None):
         r = self.retriever(kind, n, collection)
-        return self._build_chain(self._lc(r, k=k), self.generator, budget_words=budget), r
+        return self._build_chain(self._lc(r, k=k), self.generator, budget_words=budget,
+                                 prompt_id=prompt), r
 
 
 def own_available(processed=config.DATA_PROCESSED) -> bool:
@@ -105,13 +126,13 @@ def rows(out: dict, width: int = 300) -> list[list]:
 
 
 def answer_question(pipes: Pipelines, question: str, kind: str, n: int, k: int, budget: int,
-                    mode: str, with_own: bool) -> tuple[str, list[list]]:
+                    mode: str, with_own: bool, prompt: str = "RAG_P6") -> tuple[str, list[list]]:
     """Run one demo query. Returns (markdown answer panel, chunk table rows)."""
     question = (question or "").strip()
     if not question:
         return "Type a question.", []
     collection = "squad+own" if with_own else "squad"
-    chain, retriever = pipes.chain(kind, int(n), collection, int(k), int(budget))
+    chain, retriever = pipes.chain(kind, int(n), collection, int(k), int(budget), prompt)
     lines, table = [], []
     if mode in ("RAG", "Both"):
         t = time.perf_counter()
@@ -182,6 +203,7 @@ def answer_question(pipes: Pipelines, question: str, kind: str, n: int, k: int, 
         lines.append(f"### Closed-book answer: **{cb['answer']}**")
         lines.append(f"no retrieval · {time.perf_counter() - t:.2f} s")
     lines.append(f"\n<sub>{retriever.name} · collection {collection} · N = {n} words · "
+                 f"top {k} · budget {budget} words · prompt {prompt} · "
                  f"generator {pipes.generator.name}</sub>")
     return "\n\n".join(lines), table
 
@@ -218,11 +240,12 @@ def build_app(pipes: Pipelines, examples: list[str], has_own: bool):
                     mode = gr.Radio(list(MODES), value="Both", label="Mode")
             with gr.Column(scale=2):
                 kind = gr.Radio(list(KINDS), value="hybrid", label="Retriever")
-                n = gr.Radio([str(x) for x in config.CHUNK_SIZES_WORDS], value="100",
+                prompt = gr.Radio(list(PROMPTS), value=next(iter(PROMPTS)), label="Prompt")
+                n = gr.Radio([str(x) for x in config.CHUNK_SIZES_WORDS], value=str(DEFAULT_N),
                              label="Chunk size N (words)")
                 with gr.Row():
-                    k = gr.Slider(1, 10, value=5, step=1, label="Chunks shown (k)")
-                    budget = gr.Slider(100, 300, value=config.CONTEXT_BUDGET_WORDS, step=100,
+                    k = gr.Slider(1, 10, value=DEFAULT_K, step=1, label="Chunks retrieved (k)")
+                    budget = gr.Slider(100, 300, value=DEFAULT_BUDGET, step=100,
                                        label="Context budget (words)")
                 with_own = gr.Checkbox(value=False, label="Also search the own corpus",
                                        interactive=has_own,
@@ -233,11 +256,12 @@ def build_app(pipes: Pipelines, examples: list[str], has_own: bool):
                              label="Retrieved chunks (retained text for included chunks)", wrap=True, interactive=False)
         if examples:
             gr.Examples(examples=[[q] for q in examples], inputs=[question],
-                        label="Examples (from the retrieval-tuning set)")
-        inputs = [question, kind, n, k, budget, mode, with_own]
+                        label="Examples (from the answer-tuning set)")
+        inputs = [question, kind, n, k, budget, mode, with_own, prompt]
 
-        def run(q, kind_, n_, k_, budget_, mode_, own_):
-            return answer_question(pipes, q, kind_, int(n_), int(k_), int(budget_), mode_, own_)
+        def run(q, kind_, n_, k_, budget_, mode_, own_, prompt_):
+            return answer_question(pipes, q, kind_, int(n_), int(k_), int(budget_), mode_, own_,
+                                   PROMPTS.get(prompt_, prompt_))
 
         ask.click(run, inputs, [answer, table])
         question.submit(run, inputs, [answer, table])
@@ -256,10 +280,10 @@ def main() -> int:
 
     pipes = Pipelines(make_generator(args.generator), processed=args.processed)
     t = time.perf_counter()
-    pipes.retriever("hybrid", 100, "squad")  # warm up the default so the first click is fast
+    pipes.retriever("hybrid", DEFAULT_N, "squad")  # warm up the default so the first click is fast
     print(f"default pipeline ready in {time.perf_counter() - t:.1f} s; other settings load on "
           "first use (dense/hybrid reuse the cached vectors)")
-    app = build_app(pipes, example_questions(args.processed), own_available(args.processed))
+    app = build_app(pipes, DEMO_QUESTIONS, own_available(args.processed))
     app.launch(server_name="127.0.0.1", server_port=args.port, inbrowser=not args.no_browser,
                share=False)
     return 0

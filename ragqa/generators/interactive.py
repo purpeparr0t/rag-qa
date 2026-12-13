@@ -1,6 +1,8 @@
 """Interactive FLAN-T5 adapter for the demo and CLI.
 
 Formal experiments continue to use FlanT5Generator directly.
+Defaults follow the frozen final system S05 (C08): RAG_P6, 200-word budget, greedy.
+RAG_P1 stays selectable so the demo can show S04 next to S05.
 """
 
 from dataclasses import replace
@@ -8,6 +10,10 @@ from threading import RLock
 
 from .flan_t5 import FlanT5Generator, GeneratorConfig
 from ..interface import build_context
+
+FINAL_PROMPT = "RAG_P6"       # C08, frozen in D28
+FINAL_BUDGET_WORDS = 200      # C08
+DEMO_PROMPTS = ("RAG_P6", "RAG_P1")
 
 
 class InteractiveFlanT5Generator:
@@ -24,7 +30,8 @@ class InteractiveFlanT5Generator:
         passages,
         *,
         closed_book=False,
-        budget_words=300
+        budget_words=FINAL_BUDGET_WORDS,
+        prompt_id=FINAL_PROMPT
     ):
         with self._lock:
 
@@ -47,6 +54,11 @@ class InteractiveFlanT5Generator:
                         "Unsupported context budget."
                     )
 
+                if prompt_id not in DEMO_PROMPTS:
+                    raise ValueError(
+                        "Unsupported prompt for the demo."
+                    )
+
                 if not passages:
                     return {
                         "answer": "No passages retrieved.",
@@ -58,7 +70,7 @@ class InteractiveFlanT5Generator:
                 cfg = replace(
                     self._base.config,
                     generation_mode="Contextual",
-                    prompt_id="RAG_P1",
+                    prompt_id=prompt_id,
                     context_budget_words=budget_words
                 )
 

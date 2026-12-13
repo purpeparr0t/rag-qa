@@ -91,3 +91,17 @@ def test_app_builds(demo):
     demo_mod, pipes, _, _ = demo
     app = demo_mod.build_app(pipes, ["What is the capital of Bahrain?"], has_own=False)
     assert app is not None and app.title == "RAG QA demo"
+
+
+def test_defaults_match_final_system(demo):
+    demo_mod, pipes, _, _ = demo
+    assert (demo_mod.DEFAULT_N, demo_mod.DEFAULT_K, demo_mod.DEFAULT_BUDGET) == (50, 10, 200)
+    assert list(demo_mod.PROMPTS.values()) == ["RAG_P6", "RAG_P1"]
+    assert len(demo_mod.DEMO_QUESTIONS) == 5
+
+
+def test_prompt_shown_in_footer(demo):
+    demo_mod, pipes, _, _ = demo
+    md, _ = demo_mod.answer_question(pipes, "capital of Bahrain", "hybrid", 50, 3, 12, "RAG",
+                                     False, "RAG_P1")
+    assert "prompt RAG_P1" in md and "top 3" in md
