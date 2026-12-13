@@ -1,4 +1,4 @@
-# Live demo script (v1)
+# Live demo script (v2)
 
 About 4 minutes inside the 10 to 15 minute presentation.
 
@@ -19,13 +19,13 @@ About 4 minutes inside the 10 to 15 minute presentation.
 4. Record a screen video of the full run as a backup (Windows key + G, or the Snipping Tool screen recorder).
 5. On the day, start the app 5 minutes before you speak and ask one question to warm it up.
 
-## Default settings (the final system, S05)
+## What the screen shows
 
-Hybrid retriever, chunk size 50, top 10 chunks, 200-word context budget, prompt RAG_P6, mode Both. Switching the prompt to RAG_P1 gives S04 on the same chunks.
+Type a question and press Enter, or click one of the six labelled example buttons. Each answer appears as three cards side by side. Closed-book (Flan-T5 alone), S04 (RAG with prompt P1) and S05 (RAG with prompt P6, the final system, outlined in orange). The chunk table below marks the chunks the model actually used. "Details" shows the exact text the model saw. "Settings" holds the retriever, chunk size, k, budget and mode, and the defaults are the final system (hybrid, N 50, top 10, 200 words).
 
-## The five questions
+## The example questions
 
-All five are from the answer-tuning set. None is from the held-out test set or the own corpus.
+The first five are from the answer-tuning set. None is from the held-out test set or the own corpus. The sixth, the capital of Bahrain, is not in the collection at all.
 
 | # | Question | Expected | What it shows |
 |---|---|---|---|
@@ -34,17 +34,20 @@ All five are from the answer-tuning set. None is from the held-out test set or t
 | 3 | How many Doctor Who episodes have been shown, in total? | P6 "253". P1 "826" (correct). | The context holds both numbers. The generator picks the wrong one even with the evidence present. |
 | 4 | What enemy of Doctor Who is also a Time Lord? | "the Daleks" with both prompts. Correct answer is the Master. | Wrong answer from the right passage (our C4 category). |
 | 5 | In what country can most of the Amazon rainforest be found? | "Brazil", also closed-book. | The model already knows some SQuAD facts, which is why we added the own corpus. |
+| 6 | What is the capital of Bahrain? | P1 gave "Damascus" in a first test. Check P6 and closed-book. | Retrieval always returns something, even when the collection has no answer. |
 
 ## Talking points
 
 1. **Question 1.** Mode Both. Closed-book gets it wrong. RAG gets it right. Point at the table. The "in context" column marks the chunks that fit in the 200-word budget, and the answer comes from one of them.
-2. **Question 1 again, optional.** Switch the retriever to BM25, then Dense. Show that the top chunks change.
-3. **Question 2.** The answer chunk is not in the list, so retrieval missed it. The final prompt says "unknown". Switch the prompt to RAG_P1 and ask again. Now the model gives a confident wrong answer. This is the abstention trade-off from Table IX.
-4. **Question 3.** Open the retained context. Both 253 and 826 are there. Retrieval did its job and the generator did not. This is why half of our sampled failures had the evidence in the context.
+2. **Question 1 again, optional.** Open Settings, switch the retriever to BM25, then Dense. Show that the top chunks change.
+3. **Question 2.** The answer chunk is not in the list, so retrieval missed it. The S05 card says "unknown" and the S04 card gives a confident wrong answer, on the same chunks. This is the abstention trade-off from Table IX.
+4. **Question 3.** Open "Details". Both 253 and 826 are there. Retrieval did its job and the generator did not. This is why half of our sampled failures had the evidence in the context.
 5. **Question 5.** Closed-book also says Brazil. Flan-T5 was trained on SQuAD, so some answers come from memory. That is why we report a closed-book baseline and test on our own corpus.
+
+6. **Question 6.** Nothing in the collection is about Bahrain, yet the retriever still returns chunks and P1 still answers. The answer depends on what is in the collection.
 
 ## If something goes wrong
 
 - The app does not start or hangs. Play the backup video.
 - An answer differs from the table. Say so and move on. Greedy decoding is deterministic, but CPU thread settings can change a borderline answer.
-- Slow first answer. That is model loading. Answers after it take about 1 to 2 seconds.
+- Slow first answer. That is model loading. After that, each click runs the model three times, so expect about 3 to 6 seconds.

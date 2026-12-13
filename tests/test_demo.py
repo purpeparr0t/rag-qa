@@ -105,3 +105,34 @@ def test_prompt_shown_in_footer(demo):
     md, _ = demo_mod.answer_question(pipes, "capital of Bahrain", "hybrid", 50, 3, 12, "RAG",
                                      False, "RAG_P1")
     assert "prompt RAG_P1" in md and "top 3" in md
+
+
+def test_compare_all_three(demo):
+    demo_mod, pipes, _, _ = demo
+    html, details, table = demo_mod.compare(pipes, "capital of Bahrain", "hybrid", 50, 3, 12,
+                                            "Compare all three", False)
+    assert html.count('class="card') == 3 and html.count('card final') == 1
+    assert "Closed-book" in html and "S04 baseline (P1)" in html and "S05 final (P6)" in html
+    assert 'class="tag">abstained' in html  # stub closed-book answers "unknown"
+    assert table and any(r[1] == "✓ used" for r in table)
+    assert "Text the model saw" in details and "N = 50" in details
+
+
+def test_compare_single_modes(demo):
+    demo_mod, pipes, _, _ = demo
+    html, _, table = demo_mod.compare(pipes, "capital of Bahrain", "bm25", 50, 2, 300,
+                                      "Closed-book only", False)
+    assert html.count('class="card') == 1 and table == []
+    html, _, table = demo_mod.compare(pipes, "capital of Bahrain", "bm25", 50, 2, 300,
+                                      "RAG only", False, "RAG_P1")
+    assert html.count('class="card') == 1 and "S04" in html and len(table) == 2
+    html, details, table = demo_mod.compare(pipes, " ", "bm25", 50, 2, 300, "RAG only", False)
+    assert "Type a question" in html and table == []
+
+
+def test_examples_have_labels(demo):
+    demo_mod, pipes, _, _ = demo
+    assert len(demo_mod.DEMO_EXAMPLES) == 6
+    assert all(isinstance(lbl, str) and q.endswith("?") for lbl, q in demo_mod.DEMO_EXAMPLES)
+    pytest.importorskip("gradio")
+    assert demo_mod.build_app(pipes, demo_mod.DEMO_EXAMPLES, has_own=False) is not None
