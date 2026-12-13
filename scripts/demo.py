@@ -29,8 +29,7 @@ from ragqa import config  # noqa: E402
 from ragqa.retrievers.load import KINDS  # noqa: E402
 
 MODES = ("RAG", "Closed-book", "Both")  # answer_question() modes (CLI-style output)
-PROMPTS = {"RAG_P6 (final system S05, may answer Unknown)": "RAG_P6",
-           "RAG_P1 (baseline S04)": "RAG_P1"}
+PROMPTS = {"P6 \u00b7 final (S05)": "RAG_P6", "P1 \u00b7 baseline (S04)": "RAG_P1"}
 DEFAULT_N, DEFAULT_K, DEFAULT_BUDGET = 50, 10, 200
 
 # Answer-tuning questions chosen from the C08/C02 tuning predictions (results/generation/
@@ -39,13 +38,13 @@ DEFAULT_N, DEFAULT_K, DEFAULT_BUDGET = 50, 10, 200
 DEMO_EXAMPLES = [
     ("Retrieval helps",
      "What coach left the Broncos after the season prior to Super Bowl 50?"),
-    ("Retrieval miss: abstain or guess",
+    ("Abstain or guess",
      "Where did the Broncos practice for the Super Bowl?"),
-    ("Wrong despite the evidence",
+    ("Ignores the evidence",
      "How many Doctor Who episodes have been shown, in total?"),
-    ("Right passage, wrong answer",
+    ("Wrong pick, right passage",
      "What enemy of Doctor Who is also a Time Lord?"),
-    ("The model already knows",
+    ("Model already knows",
      "In what country can most of the Amazon rainforest be found?"),
     ("Not in the collection",
      "What is the capital of Bahrain?"),
@@ -53,26 +52,50 @@ DEMO_EXAMPLES = [
 DEMO_QUESTIONS = [q for _, q in DEMO_EXAMPLES[:5]]  # the five from the answer-tuning set
 
 UI_MODES = ("Compare all three", "RAG only", "Closed-book only")
+MODE_LABELS = {"Compare all three": "All three", "RAG only": "RAG only",
+               "Closed-book only": "Closed-book only"}
 ABSTAIN = {"unknown", "unanswerable", "no answer", "not provided", "not given"}
 
 CSS = """
-.gradio-container {font-size: 17px;}
-#title h1 {margin-bottom: 0;}
-#cards {display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0 4px;}
-.card {flex: 1 1 260px; border: 2px solid var(--border-color-primary); border-radius: 12px;
-       padding: 14px 18px; background: var(--block-background-fill);}
-.card.final {border-color: #ea580c;}
-.card .t {font-size: 15px; font-weight: 600; opacity: .9;}
-.card .s {font-size: 13px; opacity: .65; margin-bottom: 8px;}
-.card .a {font-size: 28px; font-weight: 700; line-height: 1.25; word-break: break-word;}
+/* One type scale: 26 title, 22 answers, 17 question, 15 body, 13 small */
+.gradio-container {font-size: 15px; max-width: 1280px !important; margin: 0 auto;}
+#title h1 {font-size: 26px; margin: 0 0 2px;}
+#title p {font-size: 13px; opacity: .7; margin: 0;}
+#q input, #q textarea {font-size: 17px; padding: 12px 14px;}
+#ask {font-size: 17px; min-height: 52px;}
+#examples {gap: 8px;}
+#examples button {font-size: 13px; white-space: nowrap; overflow: hidden;
+                  text-overflow: ellipsis; min-height: 34px;}
+#cards {display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;
+        margin: 4px 0 0;}
+.card {border: 1px solid var(--border-color-primary); border-radius: 10px; padding: 14px 16px;
+       background: var(--block-background-fill);}
+.card.final {border: 2px solid #ea580c;}
+.card .t {font-size: 15px; font-weight: 600;}
+.card .s {font-size: 13px; opacity: .65; margin-bottom: 10px;}
+.card .a {font-size: 22px; font-weight: 700; line-height: 1.3; word-break: break-word;}
 .card .a.abst {font-style: italic; opacity: .7;}
-.card .m {font-size: 13px; opacity: .65; margin-top: 8px;}
-.tag {display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px;
-      background: #ea580c; color: #fff; margin-left: 6px; vertical-align: middle;}
-#examples button {font-size: 14px;}
+.card .m {font-size: 13px; opacity: .65; margin-top: 10px;}
+.tag {display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px;
+      border-radius: 10px; background: #ea580c; color: #fff; margin-left: 6px;
+      vertical-align: middle;}
+#chunks, #chunks * {font-family: var(--font) !important;}
+#chunks td, #chunks th, #chunks td *, #chunks th * {font-size: 13px !important;}
+#cards-wrap {padding: 0 !important; border: none !important; background: none !important;}
+#topics .scroll {max-height: 220px; overflow-y: auto; font-size: 13px; line-height: 1.7;
+                 padding: 8px 10px; border: 1px solid var(--border-color-primary);
+                 border-radius: 8px;}
+#topics h4 {font-size: 14px; margin: 6px 0;}
+#settings, #settings * {font-size: 14px !important;}
+#settings .col-title {font-size: 12px !important; font-weight: 600; text-transform: uppercase;
+                      letter-spacing: .04em; opacity: .6; margin: 2px 0 6px;}
+#settings label span {font-size: 13px !important;}
+#settings fieldset, #settings .block {padding: 8px 10px !important;}
+#chunks th, #chunks th * {font-weight: 600 !important;}
+.label-wrap span, button.label-wrap {font-size: 15px !important;}
 """
 
-TABLE_HEADERS = ["rank", "in context", "score", "chunk", "text"]
+TABLE_HEADERS = ["rank", "used", "score", "chunk", "text"]
 
 
 class Pipelines:
@@ -309,7 +332,8 @@ def compare(pipes: Pipelines, question: str, kind: str, n: int, k: int, budget: 
     if shown is not None:
         table = rows(shown)
         for r in table:
-            r[1] = "\u2713 used" if r[1] == "yes" else ""
+            r[1] = "\u2713" if r[1] == "yes" else ""
+            r[2] = round(r[2], 3)
         words = sum(len(p["text"].split()) for p in shown["context"])
         info = shown.get("generation_info")
         details.append(f"**Context:** {len(shown['context'])} of {len(shown['retrieved'])} "
@@ -330,10 +354,52 @@ def compare(pipes: Pipelines, question: str, kind: str, n: int, k: int, budget: 
     return html, "\n\n".join(details), table
 
 
-def build_app(pipes: Pipelines, examples: list, has_own: bool):
+def topic_titles(processed=config.DATA_PROCESSED, n: int = DEFAULT_N) -> tuple[list, list]:
+    """Article titles the retriever searches: SQuAD (from the chunk file) and own documents."""
+    import csv
+    import json
+
+    squad, own = set(), []
+    path = Path(processed) / f"chunks_n{n}.jsonl"
+    if path.exists():
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                squad.add(json.loads(line)["doc_id"])
+    sources = config.ROOT / "data" / "own" / "sources.csv"
+    if sources.exists():
+        with open(sources, encoding="utf-8") as f:
+            own = [r["title"] for r in csv.DictReader(f)]
+    squad -= {t.replace(" ", "_") for t in own}
+    return sorted((t.replace("_", " ") for t in squad), key=str.lower), own
+
+
+def topics_label(squad: list, own: list) -> str:
+    extra = f" + {len(own)} own documents" if own else ""
+    return f"What can I ask about? {len(squad)} Wikipedia articles{extra}"
+
+
+def topics_html(squad: list, own: list) -> str:
+    from html import escape
+
+    parts = ['<p style="font-size:13px;opacity:.75;margin:4px 0 8px">The system answers by '
+             "searching these articles, so ask about anything in them. Questions on other "
+             "topics will retrieve the closest text anyway, which is a good way to show its "
+             "limits.</p>"]
+    if own:
+        parts.append("<h4>Our own documents (tick \u2018Also search the own corpus\u2019 in "
+                     "Settings)</h4><div class='scroll'>"
+                     + " \u00b7 ".join(escape(t) for t in own) + "</div>")
+    if squad:
+        parts.append("<h4>SQuAD v1.1 articles</h4><div class='scroll'>"
+                     + " \u00b7 ".join(escape(t) for t in squad) + "</div>")
+    return "".join(parts)
+
+
+def build_app(pipes: Pipelines, examples: list, has_own: bool, topics=None):
     import gradio as gr
 
     examples = [e if isinstance(e, tuple) else (e, e) for e in examples]
+    squad_titles, own_titles = topics if topics is not None else topic_titles(pipes.processed)
     with gr.Blocks(title="RAG QA demo") as app:
         gr.Markdown("# Retrieval-augmented question answering\n"
                     "SQuAD v1.1 (490 Wikipedia articles)"
@@ -342,36 +408,46 @@ def build_app(pipes: Pipelines, examples: list, has_own: bool):
                     "Flan-T5-base \u00b7 LangChain", elem_id="title")
         with gr.Row(equal_height=True):
             question = gr.Textbox(show_label=False, lines=1, max_lines=1, autofocus=True,
-                                  placeholder="Type a question and press Enter", scale=5)
-            ask = gr.Button("Ask", variant="primary", scale=1)
+                                  placeholder="Type a question and press Enter", scale=6,
+                                  elem_id="q", container=False)
+            ask = gr.Button("Ask", variant="primary", scale=1, min_width=120, elem_id="ask")
         ex_buttons = []
         if examples:
             with gr.Row(elem_id="examples"):
                 for label, q in examples:
                     ex_buttons.append((gr.Button(label, size="sm"), q))
-        cards = gr.HTML()
+        with gr.Accordion(topics_label(squad_titles, own_titles), open=False, elem_id="topics"):
+            gr.HTML(topics_html(squad_titles, own_titles), padding=False)
+        cards = gr.HTML(padding=False, elem_id="cards-wrap")
         with gr.Accordion("Retrieved chunks", open=True):
             table = gr.Dataframe(headers=TABLE_HEADERS,
                                  datatype=["number", "str", "number", "str", "str"],
-                                 show_label=False, wrap=True, interactive=False)
+                                 show_label=False, wrap=True, interactive=False,
+                                 column_widths=["6%", "8%", "8%", "18%", "60%"],
+                                 max_height=420, elem_id="chunks")
         with gr.Accordion("Details: the exact text the model saw", open=False):
             details = gr.Markdown()
-        with gr.Accordion("Settings (defaults = final system S05)", open=False):
-            with gr.Row():
-                mode = gr.Radio(list(UI_MODES), value=UI_MODES[0], label="Mode")
-                prompt = gr.Radio(list(PROMPTS), value=next(iter(PROMPTS)),
-                                  label="Prompt (for RAG only)")
-            with gr.Row():
-                kind = gr.Radio(list(KINDS), value="hybrid", label="Retriever")
-                n = gr.Radio([str(x) for x in config.CHUNK_SIZES_WORDS], value=str(DEFAULT_N),
-                             label="Chunk size N (words)")
-            with gr.Row():
-                k = gr.Slider(1, 10, value=DEFAULT_K, step=1, label="Chunks retrieved (k)")
-                budget = gr.Slider(100, 300, value=DEFAULT_BUDGET, step=100,
-                                   label="Context budget (words)")
-                with_own = gr.Checkbox(value=False, label="Also search the own corpus",
-                                       interactive=has_own,
-                                       info=None if has_own else "run prepare_own.py first")
+        with gr.Accordion("Settings \u00b7 defaults are the final system S05", open=False,
+                          elem_id="settings"):
+            with gr.Row(equal_height=False):
+                with gr.Column(min_width=260):
+                    mode = gr.Radio([(MODE_LABELS[m], m) for m in UI_MODES], value=UI_MODES[0],
+                                    label="Answers")
+                    prompt = gr.Radio(list(PROMPTS), value=next(iter(PROMPTS)),
+                                      label="Prompt", interactive=False,
+                                      info="Used when Answers is \u2018RAG only\u2019")
+                with gr.Column(min_width=260):
+                    kind = gr.Radio(list(KINDS), value="hybrid", label="Retriever")
+                    n = gr.Radio([str(x) for x in config.CHUNK_SIZES_WORDS],
+                                 value=str(DEFAULT_N), label="Chunk size (words)")
+                    with_own = gr.Checkbox(value=False, label="Also search our own documents",
+                                           interactive=has_own,
+                                           info=None if has_own else "run prepare_own.py first")
+                with gr.Column(min_width=260):
+                    k = gr.Slider(1, 10, value=DEFAULT_K, step=1, label="Chunks retrieved (k)")
+                    budget = gr.Slider(100, 300, value=DEFAULT_BUDGET, step=100,
+                                       label="Context budget (words)")
+            mode.change(lambda m: gr.update(interactive=m == "RAG only"), mode, prompt)
         inputs = [question, kind, n, k, budget, mode, with_own, prompt]
         outputs = [cards, details, table]
 
@@ -403,7 +479,7 @@ def main() -> int:
           "first use (dense/hybrid reuse the cached vectors)")
     app = build_app(pipes, DEMO_EXAMPLES, own_available(args.processed))
     app.launch(server_name="127.0.0.1", server_port=args.port, inbrowser=not args.no_browser,
-               share=False, css=CSS)
+               share=False, css=CSS, footer_links=[])
     return 0
 
 

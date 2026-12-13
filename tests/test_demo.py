@@ -114,7 +114,7 @@ def test_compare_all_three(demo):
     assert html.count('class="card') == 3 and html.count('card final') == 1
     assert "Closed-book" in html and "S04 baseline (P1)" in html and "S05 final (P6)" in html
     assert 'class="tag">abstained' in html  # stub closed-book answers "unknown"
-    assert table and any(r[1] == "✓ used" for r in table)
+    assert table and any(r[1] == "✓" for r in table)
     assert "Text the model saw" in details and "N = 50" in details
 
 
@@ -136,3 +136,15 @@ def test_examples_have_labels(demo):
     assert all(isinstance(lbl, str) and q.endswith("?") for lbl, q in demo_mod.DEMO_EXAMPLES)
     pytest.importorskip("gradio")
     assert demo_mod.build_app(pipes, demo_mod.DEMO_EXAMPLES, has_own=False) is not None
+
+
+def test_topic_list(demo):
+    demo_mod, pipes, tmp_path, _ = demo
+    squad, own = demo_mod.topic_titles(tmp_path, 50)
+    assert squad == sorted(set(squad), key=str.lower) and squad  # doc ids from the chunk file
+    assert "Dilmun Burial Mounds" in own and len(own) == 5
+    assert "50 Wikipedia" not in demo_mod.topics_label(squad, own)
+    assert demo_mod.topics_label(["A", "B"], ["X"]) == \
+        "What can I ask about? 2 Wikipedia articles + 1 own documents"
+    html = demo_mod.topics_html(["Super Bowl 50"], ["Qal'at al-Bahrain"])
+    assert "Super Bowl 50" in html and "Qal&#x27;at al-Bahrain" in html
