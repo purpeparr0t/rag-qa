@@ -234,7 +234,8 @@ def build_app(pipes: Pipelines, examples: list[str], has_own: bool):
                     "LangChain chain")
         with gr.Row():
             with gr.Column(scale=3):
-                question = gr.Textbox(label="Question", lines=2, autofocus=True)
+                question = gr.Textbox(label="Question", lines=1, max_lines=1, autofocus=True,
+                                      placeholder="Type a question and press Enter")
                 with gr.Row():
                     ask = gr.Button("Ask", variant="primary")
                     mode = gr.Radio(list(MODES), value="Both", label="Mode")
