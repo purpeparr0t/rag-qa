@@ -91,7 +91,9 @@ CSS = """
 #topics .gnote {font-size: 12px; font-weight: 400; opacity: .6; margin-left: 4px;}
 #topics .chip {display: inline-block; font-size: 12px; padding: 2px 9px; margin: 2px 3px 2px 0;
                border-radius: 12px; background: var(--background-fill-secondary);
-               border: 1px solid var(--border-color-primary);}
+               border: 1px solid var(--border-color-primary); cursor: pointer;}
+#topics .chip:hover {border-color: #ea580c; color: #ea580c;}
+.hidden-ctl {display: none !important;}
 #settings, #settings * {font-size: 14px !important;}
 #settings .col-title {font-size: 12px !important; font-weight: 600; text-transform: uppercase;
                       letter-spacing: .04em; opacity: .6; margin: 2px 0 6px;}
@@ -361,6 +363,42 @@ def compare(pipes: Pipelines, question: str, kind: str, n: int, k: int, budget: 
 
 
 TOPIC_GROUPS_FILE = config.ROOT / "data" / "topic_groups.json"
+DEMO_QUESTIONS_FILE = config.ROOT / "data" / "demo_questions.json"  # build_demo_questions.py
+PICK_SEP = "\u241f"
+
+# Clicking a topic tag writes its title into a hidden textbox and presses a hidden button.
+JS = """
+() => {
+  document.addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip[data-t]');
+    if (!chip) return;
+    const box = document.querySelector('#pick-title textarea, #pick-title input');
+    const go = document.querySelector('#pick-go');
+    if (!box || !go) return;
+    const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), 'value').set;
+    set.call(box, chip.dataset.t + '\\u241f' + Date.now());
+    box.dispatchEvent(new Event('input', {bubbles: true}));
+    setTimeout(() => go.click(), 60);
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  });
+}
+"""
+
+
+def load_demo_questions(path=None) -> dict:
+    import json
+
+    path = Path(path or DEMO_QUESTIONS_FILE)
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def pick_question(raw: str, questions: dict, counter: dict) -> tuple[str, str]:
+    """Next sample question for the clicked tag. Returns (title, question); cycles per title."""
+    title = (raw or "").split(PICK_SEP)[0].strip()
+    qs = questions.get(title) or []
+    i = counter.get(title, 0)
+    counter[title] = i + 1
+    return title, (qs[i % len(qs)] if qs else f"What is {title}?")
 
 
 def _pretty(doc_id: str) -> str:
@@ -424,12 +462,14 @@ def topics_html(groups: dict, own: list) -> str:
     from html import escape
 
     def chips(titles):
-        return "".join(f'<span class="chip">{escape(t)}</span>' for t in titles)
+        return "".join(f'<span class="chip" data-t="{escape(t, quote=True)}" '
+                       f'title="Click for a sample question">{escape(t)}</span>'
+                       for t in titles)
 
-    parts = ['<p class="hint">The system answers by searching these articles, so ask a short '
-             "factual question about any of them (a name, date, number or place). Questions "
-             "on other topics still retrieve the closest text, which shows the system's "
-             "limits.</p>"]
+    parts = ['<p class="hint"><b>Click any tag</b> to ask a sample question about that article '
+             "(click again for another one), or type your own question above. Short factual "
+             "questions work best (a name, date, number or place). Questions on other topics "
+             "still retrieve the closest text, which shows the system's limits.</p>"]
     overview = [f"{escape(g)} ({len(v)})" for g, v in groups.items()]
     if own:
         overview.insert(0, f"Our own documents ({len(own)})")
@@ -451,6 +491,7 @@ def build_app(pipes: Pipelines, examples: list, has_own: bool, topics=None):
 
     examples = [e if isinstance(e, tuple) else (e, e) for e in examples]
     squad_titles, own_titles = topics if topics is not None else topic_titles(pipes.processed)
+    sample_questions = load_demo_questions()
     with gr.Blocks(title="RAG QA demo") as app:
         gr.Markdown("# Retrieval-augmented question answering\n"
                     "SQuAD v1.1 (490 Wikipedia articles)"
@@ -499,6 +540,11 @@ def build_app(pipes: Pipelines, examples: list, has_own: bool, topics=None):
                     budget = gr.Slider(100, 300, value=DEFAULT_BUDGET, step=100,
                                        label="Context budget (words)")
             mode.change(lambda m: gr.update(interactive=m == "RAG only"), mode, prompt)
+        pick_title = gr.Textbox(elem_id="pick-title", elem_classes="hidden-ctl",
+                                show_label=False, container=False)
+        pick_go = gr.Button("pick", elem_id="pick-go", elem_classes="hidden-ctl")
+        counter = gr.State({})
+        own_set = set(own_titles)
         inputs = [question, kind, n, k, budget, mode, with_own, prompt]
         outputs = [cards, details, table]
 
@@ -508,6 +554,12 @@ def build_app(pipes: Pipelines, examples: list, has_own: bool, topics=None):
 
         ask.click(run, inputs, outputs)
         question.submit(run, inputs, outputs)
+        def pick(raw, own_on, seen):
+            title, q = pick_question(raw, sample_questions, seen)
+            return q, bool(own_on or (has_own and title in own_set)), seen
+
+        pick_go.click(pick, [pick_title, with_own, counter], [question, with_own, counter]).then(
+            run, inputs, outputs)
         for btn, q in ex_buttons:
             btn.click(lambda q=q: q, None, question).then(run, inputs, outputs)
     return app
@@ -530,7 +582,7 @@ def main() -> int:
           "first use (dense/hybrid reuse the cached vectors)")
     app = build_app(pipes, DEMO_EXAMPLES, own_available(args.processed))
     app.launch(server_name="127.0.0.1", server_port=args.port, inbrowser=not args.no_browser,
-               share=False, css=CSS, footer_links=[])
+               share=False, css=CSS, js=JS, footer_links=[])
     return 0
 
 

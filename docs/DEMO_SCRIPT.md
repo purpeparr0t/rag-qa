@@ -21,7 +21,7 @@ About 4 minutes inside the 10 to 15 minute presentation.
 
 ## What the screen shows
 
-Type a question and press Enter, or click one of the six labelled example buttons. "What can I ask about?" lists every article the system searches, including our own five documents, so the audience can suggest questions. Each answer appears as three cards side by side. Closed-book (Flan-T5 alone), S04 (RAG with prompt P1) and S05 (RAG with prompt P6, the final system, outlined in orange). The chunk table below marks the chunks the model actually used. "Details" shows the exact text the model saw. "Settings" holds the retriever, chunk size, k, budget and mode, and the defaults are the final system (hybrid, N 50, top 10, 200 words).
+Type a question and press Enter, or click one of the six labelled example buttons. "What can I ask about?" lists every article the system searches, including our own five documents, so the audience can suggest questions. Click any tag there to ask a real SQuAD question about that article, and click it again for another one. Each answer appears as three cards side by side. Closed-book (Flan-T5 alone), S04 (RAG with prompt P1) and S05 (RAG with prompt P6, the final system, outlined in orange). The chunk table below marks the chunks the model actually used. "Details" shows the exact text the model saw. "Settings" holds the retriever, chunk size, k, budget and mode, and the defaults are the final system (hybrid, N 50, top 10, 200 words).
 
 ## The example questions
 

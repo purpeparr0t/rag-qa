@@ -158,3 +158,26 @@ def test_topic_groups_file_covers_squad():
     titles = [t for v in groups.values() for t in v]
     assert len(titles) == len(set(titles)) == 490
     assert "Super Bowl 50" in groups["Sport"] and "Doctor Who" in titles
+
+
+def test_pick_question_cycles(demo):
+    demo_mod, _, _, _ = demo
+    qs = {"Doctor Who": ["Q1?", "Q2?"]}
+    seen = {}
+    picks = [demo_mod.pick_question("Doctor Who" + demo_mod.PICK_SEP + str(i), qs, seen)[1]
+             for i in range(3)]
+    assert picks == ["Q1?", "Q2?", "Q1?"]
+    assert demo_mod.pick_question("Unknown topic", qs, seen) == ("Unknown topic",
+                                                                "What is Unknown topic?")
+
+
+def test_demo_questions_file_covers_topics():
+    import json
+
+    from ragqa import config
+
+    qs = json.loads((config.ROOT / "data" / "demo_questions.json").read_text(encoding="utf-8"))
+    groups = json.loads((config.ROOT / "data" / "topic_groups.json").read_text(encoding="utf-8"))
+    titles = {t for v in groups.values() for t in v}
+    assert titles <= set(qs) and all(qs[t] for t in titles)
+    assert qs["Dilmun Burial Mounds"]  # own documents use the own questions
