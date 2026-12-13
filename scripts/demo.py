@@ -82,10 +82,16 @@ CSS = """
 #chunks, #chunks * {font-family: var(--font) !important;}
 #chunks td, #chunks th, #chunks td *, #chunks th * {font-size: 13px !important;}
 #cards-wrap {padding: 0 !important; border: none !important; background: none !important;}
-#topics .scroll {max-height: 220px; overflow-y: auto; font-size: 13px; line-height: 1.7;
-                 padding: 8px 10px; border: 1px solid var(--border-color-primary);
-                 border-radius: 8px;}
-#topics h4 {font-size: 14px; margin: 6px 0;}
+#topics .hint {font-size: 13px; opacity: .75; margin: 2px 0 6px;}
+#topics .overview {font-size: 13px; font-weight: 600; margin: 0 0 8px;}
+#topics .scroll {max-height: 380px; overflow-y: auto; padding: 4px 8px 8px;
+                 border: 1px solid var(--border-color-primary); border-radius: 8px;}
+#topics .grp {margin-top: 10px;}
+#topics .gname {font-size: 14px; font-weight: 600; margin-bottom: 4px;}
+#topics .gnote {font-size: 12px; font-weight: 400; opacity: .6; margin-left: 4px;}
+#topics .chip {display: inline-block; font-size: 12px; padding: 2px 9px; margin: 2px 3px 2px 0;
+               border-radius: 12px; background: var(--background-fill-secondary);
+               border: 1px solid var(--border-color-primary);}
 #settings, #settings * {font-size: 14px !important;}
 #settings .col-title {font-size: 12px !important; font-weight: 600; text-transform: uppercase;
                       letter-spacing: .04em; opacity: .6; margin: 2px 0 6px;}
@@ -354,44 +360,89 @@ def compare(pipes: Pipelines, question: str, kind: str, n: int, k: int, budget: 
     return html, "\n\n".join(details), table
 
 
-def topic_titles(processed=config.DATA_PROCESSED, n: int = DEFAULT_N) -> tuple[list, list]:
-    """Article titles the retriever searches: SQuAD (from the chunk file) and own documents."""
+TOPIC_GROUPS_FILE = config.ROOT / "data" / "topic_groups.json"
+
+
+def _pretty(doc_id: str) -> str:
+    from urllib.parse import unquote
+
+    return unquote(doc_id).replace("_", " ")
+
+
+def topic_titles(processed=config.DATA_PROCESSED, n: int = DEFAULT_N) -> tuple[dict, list]:
+    """Searchable articles grouped by theme, and the own-document titles.
+
+    SQuAD titles come from the chunk file; data/topic_groups.json assigns each to a theme.
+    Titles missing from the file go to "Other".
+    """
     import csv
     import json
 
-    squad, own = set(), []
+    squad = set()
     path = Path(processed) / f"chunks_n{n}.jsonl"
     if path.exists():
         with open(path, encoding="utf-8") as f:
             for line in f:
-                squad.add(json.loads(line)["doc_id"])
+                squad.add(_pretty(json.loads(line)["doc_id"]))
+    own = []
     sources = config.ROOT / "data" / "own" / "sources.csv"
     if sources.exists():
         with open(sources, encoding="utf-8") as f:
             own = [r["title"] for r in csv.DictReader(f)]
-    squad -= {t.replace(" ", "_") for t in own}
-    return sorted((t.replace("_", " ") for t in squad), key=str.lower), own
+    squad -= {t.replace("_", " ") for t in own} | {_pretty(t) for t in own}
+    groups: dict = {}
+    if TOPIC_GROUPS_FILE.exists():
+        groups = json.loads(TOPIC_GROUPS_FILE.read_text(encoding="utf-8"))
+    out, placed = {}, set()
+    for g, titles in groups.items():
+        keep = [t for t in titles if t in squad]
+        if keep:
+            out[g] = keep
+            placed.update(keep)
+    other = sorted(squad - placed, key=str.lower)
+    if other:
+        out["Other"] = other
+    return out, own
 
 
-def topics_label(squad: list, own: list) -> str:
-    extra = f" + {len(own)} own documents" if own else ""
-    return f"What can I ask about? {len(squad)} Wikipedia articles{extra}"
+SHORT_THEMES = {"Music, film, TV and games": "music and film", "Science and medicine": "science",
+                "Technology and computing": "technology", "History and politics": "history",
+                "Religion and philosophy": "religion", "Language and culture": "languages",
+                "Education, society and economy": "education", "Places": "places",
+                "Sport": "sport"}
 
 
-def topics_html(squad: list, own: list) -> str:
+def topics_label(groups: dict, own: list) -> str:
+    total = sum(len(v) for v in groups.values())
+    themes = [SHORT_THEMES.get(g, g.lower()) for g in groups if g != "Other"]
+    extra = f" + {len(own)} own" if own else ""
+    return (f"What can I ask about?  {', '.join(themes)}  "
+            f"\u00b7  {total} articles{extra}")
+
+
+def topics_html(groups: dict, own: list) -> str:
     from html import escape
 
-    parts = ['<p style="font-size:13px;opacity:.75;margin:4px 0 8px">The system answers by '
-             "searching these articles, so ask about anything in them. Questions on other "
-             "topics will retrieve the closest text anyway, which is a good way to show its "
+    def chips(titles):
+        return "".join(f'<span class="chip">{escape(t)}</span>' for t in titles)
+
+    parts = ['<p class="hint">The system answers by searching these articles, so ask a short '
+             "factual question about any of them (a name, date, number or place). Questions "
+             "on other topics still retrieve the closest text, which shows the system's "
              "limits.</p>"]
+    overview = [f"{escape(g)} ({len(v)})" for g, v in groups.items()]
     if own:
-        parts.append("<h4>Our own documents (tick \u2018Also search the own corpus\u2019 in "
-                     "Settings)</h4><div class='scroll'>"
-                     + " \u00b7 ".join(escape(t) for t in own) + "</div>")
-    if squad:
-        parts.append("<h4>SQuAD v1.1 articles</h4><div class='scroll'>"
-                     + " \u00b7 ".join(escape(t) for t in squad) + "</div>")
+        overview.insert(0, f"Our own documents ({len(own)})")
+    parts.append('<p class="overview">' + " \u00b7 ".join(overview) + "</p>")
+    parts.append('<div class="scroll">')
+    if own:
+        parts.append('<div class="grp"><div class="gname">Our own documents '
+                     '<span class="gnote">tick \u2018Also search our own documents\u2019 in '
+                     "Settings</span></div>" + chips(own) + "</div>")
+    for g, titles in groups.items():
+        parts.append(f'<div class="grp"><div class="gname">{escape(g)} '
+                     f'<span class="gnote">{len(titles)}</span></div>{chips(titles)}</div>')
+    parts.append("</div>")
     return "".join(parts)
 
 

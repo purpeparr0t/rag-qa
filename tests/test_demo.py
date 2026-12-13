@@ -140,11 +140,21 @@ def test_examples_have_labels(demo):
 
 def test_topic_list(demo):
     demo_mod, pipes, tmp_path, _ = demo
-    squad, own = demo_mod.topic_titles(tmp_path, 50)
-    assert squad == sorted(set(squad), key=str.lower) and squad  # doc ids from the chunk file
+    groups, own = demo_mod.topic_titles(tmp_path, 50)
+    assert groups and all(groups.values())  # fixture doc ids land in "Other"
     assert "Dilmun Burial Mounds" in own and len(own) == 5
-    assert "50 Wikipedia" not in demo_mod.topics_label(squad, own)
-    assert demo_mod.topics_label(["A", "B"], ["X"]) == \
-        "What can I ask about? 2 Wikipedia articles + 1 own documents"
-    html = demo_mod.topics_html(["Super Bowl 50"], ["Qal'at al-Bahrain"])
-    assert "Super Bowl 50" in html and "Qal&#x27;at al-Bahrain" in html
+    label = demo_mod.topics_label({"Sport": ["Super Bowl 50"], "Places": ["Paris", "Bern"]}, ["X"])
+    assert label == "What can I ask about?  sport, places  \u00b7  3 articles + 1 own"
+    html = demo_mod.topics_html({"Sport": ["Super Bowl 50"]}, ["Qal'at al-Bahrain"])
+    assert "Super Bowl 50" in html and "Qal&#x27;at al-Bahrain" in html and "Sport (1)" in html
+
+
+def test_topic_groups_file_covers_squad():
+    import json
+
+    from ragqa import config
+
+    groups = json.loads((config.ROOT / "data" / "topic_groups.json").read_text(encoding="utf-8"))
+    titles = [t for v in groups.values() for t in v]
+    assert len(titles) == len(set(titles)) == 490
+    assert "Super Bowl 50" in groups["Sport"] and "Doctor Who" in titles
