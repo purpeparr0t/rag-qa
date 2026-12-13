@@ -181,3 +181,23 @@ def test_demo_questions_file_covers_topics():
     titles = {t for v in groups.values() for t in v}
     assert titles <= set(qs) and all(qs[t] for t in titles)
     assert qs["Dilmun Burial Mounds"]  # own documents use the own questions
+
+
+def test_find_answer_and_sources(demo):
+    demo_mod, _, _, _ = demo
+    ctx = [{"passage_id": "Paris::50::1", "text": "Rome is old."},
+           {"passage_id": "Super_Bowl_50::50::2", "text": "The  Denver Broncos won Super Bowl 50."}]
+    assert demo_mod.find_answer("denver broncos", ctx) == (1, 4, 18)
+    assert demo_mod.find_answer("unknown", ctx) is None
+    assert demo_mod.find_answer("Panthers", ctx) is None
+    out = {"context": ctx, "retrieved": ctx}
+    html = demo_mod.sources_html(out, "Denver Broncos")
+    assert html.count('<div class="src"') + html.count('<div class="src has"') == 2 and "<mark>Denver Broncos</mark>" in html
+    assert "answer found here" in html and "Super Bowl 50" in html
+
+
+def test_compare_shows_sources(demo):
+    demo_mod, pipes, _, _ = demo
+    html, _, _ = demo_mod.compare(pipes, "capital of Bahrain", "hybrid", 50, 3, 300,
+                                  "Compare all three", False)
+    assert "Sources the final system read" in html and "found in source 1" in html

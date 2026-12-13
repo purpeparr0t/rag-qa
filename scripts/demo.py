@@ -94,6 +94,23 @@ CSS = """
                border: 1px solid var(--border-color-primary); cursor: pointer;}
 #topics .chip:hover {border-color: #ea580c; color: #ea580c;}
 .hidden-ctl {display: none !important;}
+#examples button.ex-active {background: #fff1e6 !important; border: 1px solid #ea580c !important;
+                            color: #c2410c !important; font-weight: 600;}
+.src-title {font-size: 13px; font-weight: 600; opacity: .7; margin: 16px 0 6px;
+            text-transform: uppercase; letter-spacing: .04em;}
+#sources {display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px;}
+.src {border: 1px solid var(--border-color-primary); border-radius: 10px; padding: 10px 12px;
+      background: var(--block-background-fill); font-size: 13px; line-height: 1.5;}
+.src.has {border-color: #16a34a;}
+.src-h {font-weight: 600; font-size: 13px; margin-bottom: 4px;}
+.src-h .num {display: inline-block; min-width: 18px; height: 18px; line-height: 18px;
+             text-align: center; border-radius: 9px; background: var(--background-fill-secondary);
+             border: 1px solid var(--border-color-primary); font-size: 11px; margin-right: 6px;}
+.src-hit {font-size: 11px; font-weight: 600; color: #fff; background: #16a34a; padding: 1px 7px;
+          border-radius: 9px; margin-left: 6px;}
+.src-b {opacity: .85;}
+.src-b mark {background: #fde68a; color: inherit; padding: 0 2px; border-radius: 3px;}
+.src-m {font-size: 11px; opacity: .55; margin-top: 6px;}
 #settings, #settings * {font-size: 14px !important;}
 #settings .col-title {font-size: 12px !important; font-weight: 600; text-transform: uppercase;
                       letter-spacing: .04em; opacity: .6; margin: 2px 0 6px;}
@@ -295,6 +312,64 @@ def _card(title: str, sub: str, answer: str, meta: str, final: bool = False) -> 
             f'<div class="m">{escape(meta)}</div></div>')
 
 
+def _doc_name(passage_id: str) -> str:
+    return _pretty(passage_id.split("::")[0])
+
+
+def find_answer(answer: str, context: list) -> tuple[int, int, int] | None:
+    """First used chunk that contains the answer word for word (case-insensitive).
+
+    Returns (chunk index, start, end) in the chunk's whitespace-normalised text, or None.
+    A plain string match, so it can miss paraphrases and hit a different mention.
+    """
+    a = " ".join((answer or "").split()).strip(" .")
+    if not a or a.lower() in ABSTAIN:
+        return None
+    for i, p in enumerate(context):
+        text = " ".join(p["text"].split())
+        j = text.lower().find(a.lower())
+        if j >= 0:
+            return i, j, j + len(a)
+    return None
+
+
+def _snippet(text: str, span: tuple[int, int] | None, width: int = 240) -> str:
+    from html import escape
+
+    text = " ".join(text.split())
+    if span is None:
+        cut = text[:width]
+        return escape(cut) + ("\u2026" if len(text) > width else "")
+    s, e = span
+    lo = max(0, s - (width - (e - s)) // 2)
+    hi = min(len(text), lo + width)
+    lo = max(0, hi - width)
+    return (("\u2026" if lo else "") + escape(text[lo:s]) + "<mark>" + escape(text[s:e])
+            + "</mark>" + escape(text[e:hi]) + ("\u2026" if hi < len(text) else ""))
+
+
+def sources_html(out: dict, answer: str) -> str:
+    """Perplexity-style source cards for the chunks the model used, answer highlighted."""
+    from html import escape
+
+    ctx = out["context"]
+    if not ctx:
+        return ""
+    hit = find_answer(answer, ctx)
+    rank = {p["passage_id"]: r for r, p in enumerate(out["retrieved"], start=1)}
+    cards = []
+    for i, p in enumerate(ctx):
+        span = (hit[1], hit[2]) if hit and hit[0] == i else None
+        badge = '<span class="src-hit">answer found here</span>' if span else ""
+        cards.append(f'<div class="src{" has" if span else ""}"><div class="src-h">'
+                     f'<span class="num">{i + 1}</span>{escape(_doc_name(p["passage_id"]))}'
+                     f'{badge}</div><div class="src-b">{_snippet(p["text"], span)}</div>'
+                     f'<div class="src-m">rank {rank.get(p["passage_id"], "?")} of '
+                     f'{len(out["retrieved"])}</div></div>')
+    return ('<div class="src-title">Sources the final system read</div>'
+            '<div id="sources">' + "".join(cards) + "</div>")
+
+
 def compare(pipes: Pipelines, question: str, kind: str, n: int, k: int, budget: int,
             mode: str, with_own: bool, prompt: str = "RAG_P6") -> tuple[str, str, list[list]]:
     """UI run: answer cards (HTML), details (markdown) and the chunk table.
@@ -330,12 +405,21 @@ def compare(pipes: Pipelines, question: str, kind: str, n: int, k: int, budget: 
         title = "RAG \u00b7 S05 final (P6)" if final else "RAG \u00b7 S04 baseline (P1)"
         sub = "May answer \u2018unknown\u2019" if final else "Always gives an answer"
         used = len(out["context"])
+        hit = find_answer(out["answer"], out["context"])
+        if out["answer"].strip(" .").lower() in ABSTAIN:
+            where = "declined to answer"
+        elif hit:
+            where = f"found in source {hit[0] + 1}"
+        else:
+            where = "not found word for word in the sources"
         cards.append(_card(title, sub, out["answer"],
-                           f"{used} of {len(out['retrieved'])} chunks used \u00b7 {dt:.1f} s",
-                           final=final))
+                           f"{where} \u00b7 {used} of {len(out['retrieved'])} chunks used "
+                           f"\u00b7 {dt:.1f} s", final=final))
         if shown is None or final:
             shown = out
     html = '<div id="cards">' + "".join(cards) + "</div>"
+    if shown is not None:
+        html += sources_html(shown, shown["answer"])
     details, table = [], []
     if shown is not None:
         table = rows(shown)
@@ -507,11 +591,11 @@ def build_app(pipes: Pipelines, examples: list, has_own: bool, topics=None):
         if examples:
             with gr.Row(elem_id="examples"):
                 for label, q in examples:
-                    ex_buttons.append((gr.Button(label, size="sm"), q))
+                    ex_buttons.append((gr.Button(label, size="sm", elem_classes=["ex"]), q))
         with gr.Accordion(topics_label(squad_titles, own_titles), open=False, elem_id="topics"):
             gr.HTML(topics_html(squad_titles, own_titles), padding=False)
         cards = gr.HTML(padding=False, elem_id="cards-wrap")
-        with gr.Accordion("Retrieved chunks", open=True):
+        with gr.Accordion("All retrieved chunks (table)", open=False):
             table = gr.Dataframe(headers=TABLE_HEADERS,
                                  datatype=["number", "str", "number", "str", "str"],
                                  show_label=False, wrap=True, interactive=False,
@@ -552,16 +636,26 @@ def build_app(pipes: Pipelines, examples: list, has_own: bool, topics=None):
             return compare(pipes, q, kind_, int(n_), int(k_), int(budget_), mode_, own_,
                            PROMPTS.get(prompt_, prompt_))
 
-        ask.click(run, inputs, outputs)
-        question.submit(run, inputs, outputs)
+        btns = [b for b, _ in ex_buttons]
+
+        def clear():
+            return [gr.update(elem_classes=["ex"]) for _ in btns]
+
+        ask.click(clear, None, btns).then(run, inputs, outputs)
+        question.submit(clear, None, btns).then(run, inputs, outputs)
+
         def pick(raw, own_on, seen):
             title, q = pick_question(raw, sample_questions, seen)
             return q, bool(own_on or (has_own and title in own_set)), seen
 
         pick_go.click(pick, [pick_title, with_own, counter], [question, with_own, counter]).then(
-            run, inputs, outputs)
-        for btn, q in ex_buttons:
-            btn.click(lambda q=q: q, None, question).then(run, inputs, outputs)
+            clear, None, btns).then(run, inputs, outputs)
+        for i, (btn, q) in enumerate(ex_buttons):
+            def choose(q=q, i=i):
+                return [q] + [gr.update(elem_classes=["ex", "ex-active"] if j == i else ["ex"])
+                              for j in range(len(btns))]
+
+            btn.click(choose, None, [question] + btns).then(run, inputs, outputs)
     return app
 
 
