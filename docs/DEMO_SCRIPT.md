@@ -38,7 +38,7 @@ The first five are from the answer-tuning set. None is from the held-out test se
 
 ## Talking points
 
-1. **Question 1.** Mode Both. Closed-book gets it wrong. RAG gets it right. Point at the table. The "in context" column marks the chunks that fit in the 200-word budget, and the answer comes from one of them.
+1. **Question 1.** Closed-book gets it wrong. Both RAG cards get it right. Point at the table. The "in context" column marks the chunks that fit in the 200-word budget, and the answer comes from one of them.
 2. **Question 1 again, optional.** Open Settings, switch the retriever to BM25, then Dense. Show that the top chunks change.
 3. **Question 2.** The answer chunk is not in the list, so retrieval missed it. The S05 card says "unknown" and the S04 card gives a confident wrong answer, on the same chunks. This is the abstention trade-off from Table IX.
 4. **Question 3.** Open "Details". Both 253 and 826 are there. Retrieval did its job and the generator did not. This is why half of our sampled failures had the evidence in the context.
