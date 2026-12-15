@@ -1,4 +1,4 @@
-# Live demo script (v4)
+# Live demo script (v5)
 
 About 4 minutes inside the 10 to 15 minute presentation.
 
@@ -25,7 +25,7 @@ Type a question and press Enter, or click one of the six labelled example button
 
 ## The example questions
 
-The first five are from the answer-tuning set. None is from the held-out test set or the own corpus. The sixth, the capital of Bahrain, is not in the collection at all.
+The first five are from the answer-tuning set. None is from the held-out test set or the own corpus. The sixth, the capital of Bahrain, is answered only by our own documents (Qal'at al-Bahrain article). "Also search our own documents" is ticked by default, and the page always opens in light mode.
 
 | # | Question | Expected | What it shows |
 |---|---|---|---|
@@ -34,7 +34,7 @@ The first five are from the answer-tuning set. None is from the held-out test se
 | 3 | How many Doctor Who episodes have been shown, in total? | P6 "253". P1 "826" (correct). | The context holds both numbers. The generator picks the wrong one even with the evidence present. |
 | 4 | What enemy of Doctor Who is also a Time Lord? | "the Daleks" with both prompts. Correct answer is the Master. | Wrong answer from the right passage (our C4 category). |
 | 5 | In what country can most of the Amazon rainforest be found? | "Brazil", also closed-book. | The model already knows some SQuAD facts, which is why we added the own corpus. |
-| 6 | What is the capital of Bahrain? | P1 gave "Damascus" in a first test. Check P6 and closed-book. | Retrieval always returns something, even when the collection has no answer. |
+| 6 | What is the capital of Bahrain? | Closed-book "Bahrain". RAG "Manama" with both prompts (from our Qal'at al-Bahrain document). With our documents off, P1 "Qalat Al Bahrain" and P6 "unknown". | Our own documents add knowledge the model and SQuAD do not have. |
 
 ## Talking points
 
@@ -44,7 +44,7 @@ The first five are from the answer-tuning set. None is from the held-out test se
 4. **Question 3.** Open "Details". Both 253 and 826 are there. Retrieval did its job and the generator did not. This is why half of our sampled failures had the evidence in the context.
 5. **Question 5.** Closed-book also says Brazil. Flan-T5 was trained on SQuAD, so some answers come from memory. That is why we report a closed-book baseline and test on our own corpus.
 
-6. **Question 6.** Nothing in the collection is about Bahrain, yet the retriever still returns chunks and P1 still answers. The answer depends on what is in the collection.
+6. **Question 6.** Closed-book says "Bahrain". With our documents searched, both RAG cards say "Manama". Optional: open Settings, untick "Also search our own documents" and ask again. P1 now makes up "Qalat Al Bahrain" and P6 says "unknown". Same model, same question, the only change is what it can read.
 
 ## If something goes wrong
 

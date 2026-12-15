@@ -46,7 +46,7 @@ DEMO_EXAMPLES = [
      "What enemy of Doctor Who is also a Time Lord?"),
     ("Model already knows",
      "In what country can most of the Amazon rainforest be found?"),
-    ("Not in the collection",
+    ("Our documents help",
      "What is the capital of Bahrain?"),
 ]
 DEMO_QUESTIONS = [q for _, q in DEMO_EXAMPLES[:5]]  # the five from the answer-tuning set
@@ -453,6 +453,13 @@ PICK_SEP = "\u241f"
 # Clicking a topic tag writes its title into a hidden textbox and presses a hidden button.
 JS = """
 () => {
+  // Always light mode, whatever the browser or Windows theme says (projector-friendly).
+  const u = new URL(window.location.href);
+  if (u.searchParams.get('__theme') !== 'light') {
+    u.searchParams.set('__theme', 'light');
+    window.location.replace(u.href);
+    return;
+  }
   document.addEventListener('click', (e) => {
     const chip = e.target.closest('.chip[data-t]');
     if (!chip) return;
@@ -616,7 +623,7 @@ def build_app(pipes: Pipelines, examples: list, has_own: bool, topics=None):
                     kind = gr.Radio(list(KINDS), value="hybrid", label="Retriever")
                     n = gr.Radio([str(x) for x in config.CHUNK_SIZES_WORDS],
                                  value=str(DEFAULT_N), label="Chunk size (words)")
-                    with_own = gr.Checkbox(value=False, label="Also search our own documents",
+                    with_own = gr.Checkbox(value=has_own, label="Also search our own documents",
                                            interactive=has_own,
                                            info=None if has_own else "run prepare_own.py first")
                 with gr.Column(min_width=260):
