@@ -1,0 +1,20 @@
+{
+  "system_id": "S01",
+  "dataset": "test",
+  "prediction": "Paris",
+  "excluded_from_evaluation": true,
+  "saved_predictions_before_run": 0,
+  "model_loading_info": {
+    "model_id": "google/flan-t5-base",
+    "requested_revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+    "resolved_model_revision": null,
+    "model_configuration": "Original",
+    "model_class": "T5ForConditionalGeneration",
+    "tokenizer_class": "T5Tokenizer",
+    "device": "cpu",
+    "model_loading_latency_s": 24.66829910001252,
+    "parameter_count": 247577856,
+    "model_training_mode": false,
+    "tie_word_embeddings": true
+  }
+}

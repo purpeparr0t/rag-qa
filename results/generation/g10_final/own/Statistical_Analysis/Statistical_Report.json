@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "dataset": "own",
+  "n_questions": 51,
+  "systems": 5,
+  "predictions": 255,
+  "paired_comparisons": 6,
+  "freeze_fingerprint": "da6768ab6a14f9eaed4d414250c2da113dbdabc4ea6787e6740f001d70607d7c",
+  "protocol_sha256": "9d48e615535c807898ea3f5c208c6dd38d6f7baa85dfbb1b0d981474925f52b7",
+  "source_evaluation_hashes": {
+    "S01": "9188c83fda4aa94a965276e5c9ebd055d7658138cb4696d11a9f3ede2f5e05e6",
+    "S02": "16251b3bbed78cae3e9f3abac9503e4ad8d7c64d3019871b29b3e4df52d0f911",
+    "S03": "7f886b757a0fc7636b2012ec821f267cf4287562c95168ee508a9749c9850f47",
+    "S04": "b5a7b21a83f65ca28e40064cc61506dac667480bb0a16d2a903da3d2abadefb7",
+    "S05": "eb10068f0f6b759b0051900998cbf97eda53762540171d560883c37b66bc58d9"
+  },
+  "output_hashes": {
+    "Final_Predictions.csv": "c6b56f087ce2d6ebd2bf4798643a617a827ec8ef1e62296712df88a8ac76de16",
+    "Final_System_Summary.csv": "389b24b19abfdba06ed768a4bf0ae1e5532cdbaa4b0580036b6e2290d74f667b",
+    "Final_Paired_Comparisons.csv": "27319226b0ba2b06f62bf4e41327bb05e70544d695fec2ea965c6c880b651b69"
+  },
+  "new_predictions_generated": 0
+}

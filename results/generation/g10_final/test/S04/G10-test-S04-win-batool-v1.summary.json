@@ -1,0 +1,23 @@
+{
+  "n_questions": 500,
+  "mean_em": 0.65,
+  "mean_f1": 0.7209787219951798,
+  "mean_contains": 0.702,
+  "em_percent": 65.0,
+  "f1_percent": 72.09787219951798,
+  "contains_percent": 70.19999999999999,
+  "abstention_rate": 0,
+  "empty_prediction_rate": 0,
+  "context_truncation_rate": 1,
+  "word_truncation_rate": 1,
+  "token_truncation_rate": 0,
+  "mean_context_words": 200,
+  "mean_input_tokens": 313.032,
+  "mean_generation_latency_s": 1.4931592612010427,
+  "median_generation_latency_s": 0.7355333500017878,
+  "mean_answer_latency_s": 1.4982292208003345,
+  "mean_preparation_latency_s": 0.0025113573992857708,
+  "warm_model_questions": 500,
+  "mean_warm_generation_latency_s": 1.4931592612010427,
+  "mean_warm_answer_latency_s": 1.4982292208003345
+}

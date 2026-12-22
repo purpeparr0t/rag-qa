@@ -1,0 +1,9 @@
+{
+  "dataset": "own",
+  "system_id": "S01",
+  "questions": 51,
+  "evidence_applicable": false,
+  "checkpoint_sha256": "2f31c984c8fd83d2162adf59749fefa18521ec2742562e2f79741144ef563c6e",
+  "evidence_csv_sha256": "78865785460b22eb89b1ce7c3d3e3575c69bef5c2bf256fda4ab9aa5ee54c7a6",
+  "status": "PASS"
+}
