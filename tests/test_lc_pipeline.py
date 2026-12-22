@@ -108,6 +108,24 @@ def test_chain_closed_book_skips_retrieval(retrievers):
     assert calls == [[]]  # answer(question, []) = closed-book, as in the interface
 
 
+def test_chain_passes_prompt_only_when_set(retrievers):
+    seen = []
+
+    class Interactive:
+        name = "interactive-spy"
+
+        def generate_interactive(self, question, passages, *, closed_book, budget_words,
+                                 **kw):
+            seen.append(kw.get("prompt_id", "<default>"))
+            return {"answer": "x", "context": [], "truncated": False, "generation_info": None}
+
+    lc = langchain_retriever(retrievers["hybrid"], k=3)
+    build_rag_chain(lc, Interactive(), budget_words=200).invoke("capital of Bahrain")
+    build_rag_chain(lc, Interactive(), budget_words=200, prompt_id="RAG_P1").invoke(
+        "capital of Bahrain")
+    assert seen == ["<default>", "RAG_P1"]
+
+
 # ------------------------------------------------------------------ loader and CLI
 
 def _write_chunks(tmp_path, n=100):
@@ -140,7 +158,7 @@ def test_ask_cli_runs(tmp_path, monkeypatch, capsys):
     monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     import ask
 
-    monkeypatch.setattr(sys, "argv", ["ask.py", "--retriever", "bm25", "--processed",
+    monkeypatch.setattr(sys, "argv", ["ask.py", "--retriever", "bm25", "--chunk-size", "100", "--processed",
                                       str(tmp_path), "--budget", "12", "capital of Bahrain"])
     assert ask.main() == 0
     out = capsys.readouterr().out

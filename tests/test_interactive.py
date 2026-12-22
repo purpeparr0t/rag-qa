@@ -96,13 +96,38 @@ def test_context_budgets(adapter, passages, budget):
 
     assert info["actual_context_words"] == budget
     assert info["configured_budget_words"] == budget
-    assert info["prompt_id"] == "RAG_P1"
+    assert info["prompt_id"] == "RAG_P6"  # final system S05 (C08)
     assert result["truncated"] is True
 
     assert sum(
         len(p["text"].split())
         for p in result["context"]
     ) == budget
+
+
+def test_defaults_are_the_final_system():
+    assert interactive.FINAL_PROMPT == "RAG_P6"
+    assert interactive.FINAL_BUDGET_WORDS == 200
+    assert interactive.DEMO_PROMPTS == ("RAG_P6", "RAG_P1")
+
+
+def test_default_budget_is_200(adapter, passages):
+    info = adapter.generate_interactive("Test question?", passages)["generation_info"]
+    assert info["configured_budget_words"] == 200 and info["prompt_id"] == "RAG_P6"
+
+
+def test_baseline_prompt_selectable(adapter, passages):
+    info = adapter.generate_interactive(
+        "Test question?", passages, budget_words=200, prompt_id="RAG_P1"
+    )["generation_info"]
+    assert info["prompt_id"] == "RAG_P1"
+
+
+def test_invalid_prompt(adapter, passages):
+    with pytest.raises(ValueError):
+        adapter.generate_interactive(
+            "Test question?", passages, prompt_id="RAG_P2"
+        )
 
 
 def test_closed_book(adapter):

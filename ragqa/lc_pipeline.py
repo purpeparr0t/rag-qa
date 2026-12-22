@@ -124,12 +124,14 @@ def langchain_retriever(retriever: Retriever, k: int = 10) -> BaseRetriever:
 # ------------------------------------------------------------------ the chain
 
 def build_rag_chain(retriever: BaseRetriever, generator: Generator,
-                    budget_words: int = config.CONTEXT_BUDGET_WORDS) -> Runnable:
+                    budget_words: int = config.CONTEXT_BUDGET_WORDS,
+                    prompt_id: str | None = None) -> Runnable:
     """LCEL chain. Input: {"question": str, "closed_book": bool (optional)} or a plain str.
 
     Output: {"question", "closed_book", "retrieved": list[Passage], "context": list[Passage],
              "truncated": bool, "answer": str}. Closed-book skips retrieval and calls
-    answer(question, []), as in the interface.
+    answer(question, []), as in the interface. prompt_id is passed to generators that offer
+    generate_interactive (the demo's Flan-T5 adapter); None keeps the generator's default.
     """
 
     def normalise(inp) -> dict:
@@ -148,11 +150,13 @@ def build_rag_chain(retriever: BaseRetriever, generator: Generator,
         )
 
         if callable(interactive):
+            extra = {} if prompt_id is None else {"prompt_id": prompt_id}
             result = interactive(
                 x["question"],
                 x["retrieved"],
                 closed_book=x["closed_book"],
                 budget_words=budget_words,
+                **extra,
             )
 
             return {
