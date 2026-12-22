@@ -4,7 +4,55 @@ Retrieval-augmented question answering on SQuAD v1.1 plus an own corpus:
 BM25 / dense (FAISS) / hybrid (RRF) retrieval, Flan-T5 generation, EM/F1 evaluation.
 Proposal: v3 (23 Nov 2026). Submission: 22 Dec 2026.
 
-## Setup (both laptops, Python 3.14)
+## Run the live demo
+
+You need Python 3.14 (64-bit), about 6 GB of free disk space, and internet for the setup only.
+No GPU, API key or account is needed.
+
+**1. Get the code.** On GitHub press **Code > Download ZIP** and unzip it, or use
+`git clone https://github.com/purpeparr0t/rag-qa`. Open a terminal in the unzipped folder
+(the one that contains this README).
+
+**2. Install and set up (once).**
+
+Windows (PowerShell):
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts\setup_demo.py
+```
+
+macOS:
+
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+export KMP_DUPLICATE_LIB_OK=TRUE OMP_NUM_THREADS=1
+pip install -r requirements.txt
+python scripts/setup_demo.py
+```
+
+The setup downloads SQuAD v1.1 and the two models (about 1.1 GB), prepares the data and ends with
+a test question. It is ready when it prints `Setup complete`.
+
+**3. Start the demo.**
+
+```powershell
+.\.venv\Scripts\python.exe scripts\demo.py --generator flan-t5
+```
+
+On macOS: `python scripts/demo.py --generator flan-t5` in the same terminal. In a new terminal,
+repeat the `source` and `export` lines first.
+
+The browser opens at http://127.0.0.1:7860. Click one of the six example buttons or type a question.
+The first answer is slower because the model loads. Keep the terminal open, and press Ctrl+C to stop.
+The examples and what each one shows are described in `docs/DEMO_SCRIPT.md`.
+Only the default chunk size (50 words) is prepared; the other sizes in Settings need
+`python scripts/prepare_squad.py` and `python scripts/prepare_own.py`, then up to an hour of encoding.
+
+## Development setup (Python 3.14)
 
 ```bash
 python -m venv .venv

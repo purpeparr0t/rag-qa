@@ -18,3 +18,6 @@ results/**/*.tmp
 data/processed/*.jsonl
 
 data/processed/emb_*
+
+# chunk vectors for the demo (N = 50), so a fresh copy does not encode 61,546 chunks
+!data/demo_cache/*.npy

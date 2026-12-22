@@ -4,10 +4,11 @@ About 4 minutes inside the 10 to 15 minute presentation.
 
 ## Before the day
 
-1. On the Windows laptop, get this branch and check the tests.
+1. On the Windows laptop, get the latest `main` and check the tests.
    ```
    git fetch origin
-   git checkout demo-final-config
+   git checkout main
+   git pull
    python -m pytest -q tests/test_demo.py tests/test_interactive.py tests/test_lc_pipeline.py
    ```
 2. Start the app once while online, so Flan-T5-base and MiniLM are in the local cache.

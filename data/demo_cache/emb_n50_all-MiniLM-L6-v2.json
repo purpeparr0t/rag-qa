@@ -1,0 +1,16 @@
+{
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "n": 61546,
+  "dim": 384,
+  "content_sha256": "b6c65c70181e2bf6776e08dcc6b43ceee3076157023dcd1def5e3bc9cbe7bd19",
+  "truncation": {
+    "max_seq_length": 256,
+    "n_texts": 61546,
+    "n_truncated": 0,
+    "truncation_rate": 0.0,
+    "tokens_mean": 67.0,
+    "tokens_p95": 81,
+    "tokens_max": 239
+  }
+}

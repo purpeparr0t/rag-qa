@@ -21,8 +21,7 @@ each track can run end-to-end without the other.
 **D4. SEED = 20261124** (config.py), used for splits and bootstrap.
 
 **D5. Instructor approval of corpus and models (Dr. Nabil, email of 10–11 Nov 2026).**
-Request sent 10 Nov by Yusra Abdul Qader (20018082); reply: "You both choices are good,
-you can go ahead." Approved: (1) SQuAD paragraphs plus a small set of public documents with
+Request sent 10 Nov by Yusra Abdul Qader; approved by reply. Approved: (1) SQuAD paragraphs plus a small set of public documents with
 ~50 self-written questions as the custom corpus; (2) small local open models — MiniLM or BGE
 embeddings with FAISS, and Flan-T5 or a small instruct model as the generator.
 Consequences: Flan-T5 as "the LLM" is instructor-approved (cite this in the report);
