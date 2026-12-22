@@ -1,0 +1,438 @@
+{
+  "experiment": "G10_Final_Evaluation",
+  "freeze_version": "1.0",
+  "created_utc": "2026-12-09T07:21:59.896554+00:00",
+  "git_commit": "81b8b560eea20b23c4a4334ee27e81d8ab86f221",
+  "machine": "win-batool-personal",
+  "backend": "cpu",
+  "cpu_threads": 4,
+  "seed": 20261124,
+  "datasets": {
+    "test": {
+      "question_set": "test",
+      "name": "SQuAD v1.1",
+      "n_questions": 500,
+      "split_ids_sha256": "abb3ccf703984ac927b040c797df08b08e48125cb8fca8e8bff5d064fbaef84d",
+      "questions_file_sha256": "8d89e9d839769116e1fc70a7b05310dab53cde5c8051855b006703d67e817242",
+      "evidence_chunks_file": "C:\\rag\\results\\retrieval\\export\\test\\test_chunks_n50_retrieved.jsonl",
+      "retrieval_metrics_file": "C:\\rag\\results\\retrieval\\export\\test\\test_retrieval_metrics.json",
+      "retrieval_metadata_file": "C:\\rag\\results\\retrieval\\export\\test\\test_retrieval_metadata.json"
+    },
+    "own": {
+      "question_set": "own",
+      "name": "Custom corpus",
+      "n_questions": 51,
+      "split_ids_sha256": "fb8cae2dbee02c1c5ba211f46e0d05a45d1336d64ee9f3b477590ae51b98826c",
+      "questions_file_sha256": "769d74c91361ed4e2219d23adf4240c90c57de45a42960aca59443ae5df49ce8",
+      "evidence_chunks_file": "C:\\rag\\results\\retrieval\\export\\own\\own_chunks_n50_retrieved.jsonl",
+      "retrieval_metrics_file": "C:\\rag\\results\\retrieval\\export\\own\\own_retrieval_metrics.json",
+      "retrieval_metadata_file": "C:\\rag\\results\\retrieval\\export\\own\\own_retrieval_metadata.json"
+    }
+  },
+  "systems": {
+    "S01": {
+      "name": "Closed-book",
+      "datasets": [
+        "test",
+        "own"
+      ],
+      "retrieval_configuration": null,
+      "generator_config": {
+        "model_id": "google/flan-t5-base",
+        "model_revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+        "model_configuration": "Original",
+        "generation_mode": "Closed-book",
+        "prompt_id": "CB_P5",
+        "decoding_strategy": "Greedy",
+        "num_beams": 1,
+        "context_budget_words": 0,
+        "max_input_tokens": 512,
+        "max_new_tokens": 32,
+        "do_sample": false,
+        "num_return_sequences": 1,
+        "seed": 20261124,
+        "device": "cpu"
+      },
+      "source_candidate_id": "CB01",
+      "passages_files": {},
+      "passages_sha256": {
+        "test": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "own": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      }
+    },
+    "S02": {
+      "name": "BM25 RAG",
+      "datasets": [
+        "test",
+        "own"
+      ],
+      "retrieval_configuration": "BM25-50",
+      "generator_config": {
+        "model_id": "google/flan-t5-base",
+        "model_revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+        "model_configuration": "Original",
+        "generation_mode": "Contextual",
+        "prompt_id": "RAG_P1",
+        "decoding_strategy": "Greedy",
+        "num_beams": 1,
+        "context_budget_words": 200,
+        "max_input_tokens": 512,
+        "max_new_tokens": 32,
+        "do_sample": false,
+        "num_return_sequences": 1,
+        "seed": 20261124,
+        "device": "cpu"
+      },
+      "source_candidate_id": "C02",
+      "passages_files": {
+        "test": "C:\\rag\\results\\retrieval\\export\\test\\test_BM25-50_passages.json",
+        "own": "C:\\rag\\results\\retrieval\\export\\own\\own_BM25-50_passages.json"
+      },
+      "passages_sha256": {
+        "test": "e54ef36668dcbd95cc2ae48026a3488492ff7e2cdce4d3119b4c8aca4172dbae",
+        "own": "a4682800f638fe362c9ac5e65974c5207722d8ca81b3c51314b1775055e395b6"
+      }
+    },
+    "S03": {
+      "name": "Dense RAG",
+      "datasets": [
+        "test",
+        "own"
+      ],
+      "retrieval_configuration": "Dense-50",
+      "generator_config": {
+        "model_id": "google/flan-t5-base",
+        "model_revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+        "model_configuration": "Original",
+        "generation_mode": "Contextual",
+        "prompt_id": "RAG_P1",
+        "decoding_strategy": "Greedy",
+        "num_beams": 1,
+        "context_budget_words": 200,
+        "max_input_tokens": 512,
+        "max_new_tokens": 32,
+        "do_sample": false,
+        "num_return_sequences": 1,
+        "seed": 20261124,
+        "device": "cpu"
+      },
+      "source_candidate_id": "C02",
+      "passages_files": {
+        "test": "C:\\rag\\results\\retrieval\\export\\test\\test_Dense-50_passages.json",
+        "own": "C:\\rag\\results\\retrieval\\export\\own\\own_Dense-50_passages.json"
+      },
+      "passages_sha256": {
+        "test": "6e7487f41d86b42baa388c98673e5b864bddb53fd7e281eaafb0f2dff23e2e70",
+        "own": "d9a07e1cf0a246c6f6ba64af08cce822729b6db22cea02526229f1ebe7182a65"
+      }
+    },
+    "S04": {
+      "name": "Hybrid50 baseline",
+      "datasets": [
+        "test",
+        "own"
+      ],
+      "retrieval_configuration": "RET05",
+      "generator_config": {
+        "model_id": "google/flan-t5-base",
+        "model_revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+        "model_configuration": "Original",
+        "generation_mode": "Contextual",
+        "prompt_id": "RAG_P1",
+        "decoding_strategy": "Greedy",
+        "num_beams": 1,
+        "context_budget_words": 200,
+        "max_input_tokens": 512,
+        "max_new_tokens": 32,
+        "do_sample": false,
+        "num_return_sequences": 1,
+        "seed": 20261124,
+        "device": "cpu"
+      },
+      "source_candidate_id": "C02",
+      "passages_files": {
+        "test": "C:\\rag\\results\\retrieval\\export\\test\\test_RET05_passages.json",
+        "own": "C:\\rag\\results\\retrieval\\export\\own\\own_RET05_passages.json"
+      },
+      "passages_sha256": {
+        "test": "ff7057ac550672f17765a0219f70b2a375186144e1ba115604ca4d2823aba504",
+        "own": "2b13a023c48b9d406b446e509ff8d022704435deef8a61dc80de01ad2c085b60"
+      }
+    },
+    "S05": {
+      "name": "Optimized Hybrid50 C08",
+      "datasets": [
+        "test",
+        "own"
+      ],
+      "retrieval_configuration": "RET05",
+      "generator_config": {
+        "model_id": "google/flan-t5-base",
+        "model_revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+        "model_configuration": "Original",
+        "generation_mode": "Contextual",
+        "prompt_id": "RAG_P6",
+        "decoding_strategy": "Greedy",
+        "num_beams": 1,
+        "context_budget_words": 200,
+        "max_input_tokens": 512,
+        "max_new_tokens": 32,
+        "do_sample": false,
+        "num_return_sequences": 1,
+        "seed": 20261124,
+        "device": "cpu"
+      },
+      "source_candidate_id": "C08",
+      "passages_files": {
+        "test": "C:\\rag\\results\\retrieval\\export\\test\\test_RET05_passages.json",
+        "own": "C:\\rag\\results\\retrieval\\export\\own\\own_RET05_passages.json"
+      },
+      "passages_sha256": {
+        "test": "ff7057ac550672f17765a0219f70b2a375186144e1ba115604ca4d2823aba504",
+        "own": "2b13a023c48b9d406b446e509ff8d022704435deef8a61dc80de01ad2c085b60"
+      }
+    }
+  },
+  "retrieval_configurations": {
+    "BM25-50": {
+      "retriever": "bm25",
+      "chunk_size_words": 50,
+      "chunk_overlap": 0.2,
+      "k1": 0.2,
+      "b": 1.0,
+      "top_k": 10,
+      "minimum_passages": 0,
+      "empty_retrieval_policy": "retain_contextual_prompt_empty_context"
+    },
+    "Dense-50": {
+      "retriever": "dense",
+      "chunk_size_words": 50,
+      "chunk_overlap": 0.2,
+      "top_k": 10,
+      "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "normalize_embeddings": true,
+      "max_sequence_length": 256,
+      "index": "FAISS"
+    },
+    "RET05": {
+      "retriever": "hybrid",
+      "chunk_size_words": 50,
+      "chunk_overlap": 0.2,
+      "top_k": 10,
+      "bm25_k1": 0.2,
+      "bm25_b": 1.0,
+      "rrf_k": 1,
+      "candidate_depth": 100,
+      "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+      "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "normalize_embeddings": true,
+      "max_sequence_length": 256,
+      "index": "FAISS"
+    }
+  },
+  "statistical_protocol": {
+    "protocol_version": "1.0",
+    "experiment": "G10_Final_Evaluation",
+    "status": "FROZEN",
+    "datasets": [
+      "test",
+      "own"
+    ],
+    "comparisons": [
+      {
+        "comparison_id": "CMP01",
+        "research_question": "RQ1",
+        "system_a": "S05",
+        "system_b": "S01",
+        "purpose": "Optimized RAG versus closed-book"
+      },
+      {
+        "comparison_id": "CMP02",
+        "research_question": "RQ1",
+        "system_a": "S04",
+        "system_b": "S01",
+        "purpose": "Baseline Hybrid versus closed-book"
+      },
+      {
+        "comparison_id": "CMP03",
+        "research_question": "RQ2",
+        "system_a": "S04",
+        "system_b": "S02",
+        "purpose": "Hybrid versus BM25"
+      },
+      {
+        "comparison_id": "CMP04",
+        "research_question": "RQ2",
+        "system_a": "S02",
+        "system_b": "S03",
+        "purpose": "BM25 versus Dense"
+      },
+      {
+        "comparison_id": "CMP05",
+        "research_question": "RQ2",
+        "system_a": "S04",
+        "system_b": "S03",
+        "purpose": "Hybrid versus Dense"
+      },
+      {
+        "comparison_id": "CMP06",
+        "research_question": "Prompt optimization",
+        "system_a": "S05",
+        "system_b": "S04",
+        "purpose": "RAG_P6 versus RAG_P1"
+      }
+    ],
+    "primary_metric": "mean_f1",
+    "secondary_metrics": [
+      "mean_em",
+      "mean_contains",
+      "annotated_evidence_coverage",
+      "mean_generation_latency_s"
+    ],
+    "effect_direction": "system_a_minus_system_b",
+    "bootstrap_resamples": 10000,
+    "confidence_level": 0.95,
+    "confidence_interval_method": "paired_percentile_bootstrap",
+    "f1_hypothesis_test": "paired_permutation",
+    "permutation_resamples": 10000,
+    "em_hypothesis_test": "exact_mcnemar",
+    "multiple_comparison_correction": "holm",
+    "holm_family_size": 6,
+    "holm_families": "separate_by_metric_and_dataset",
+    "holm_family_definition_confirmed": true,
+    "alpha": 0.05,
+    "sensitivity_analysis": "document_clustered_bootstrap",
+    "seed": 20261124,
+    "machine": "win-batool-personal",
+    "backend": "cpu",
+    "cpu_threads": 4,
+    "warmup_excluded": true,
+    "comparisons_agreed": true,
+    "team_approved": true,
+    "held_out_test_permitted": true,
+    "post_test_tuning_permitted": false,
+    "approval_reference": "D28",
+    "sensitivity_analysis_datasets": [
+      "test"
+    ],
+    "latency_reporting": "descriptive_only",
+    "descriptive_only_metrics": [
+      "mean_contains",
+      "annotated_evidence_coverage",
+      "mean_generation_latency_s"
+    ],
+    "failure_analysis": {
+      "dataset": "test",
+      "system_id": "S05",
+      "eligibility": "em == 0",
+      "sample_size": 50,
+      "sampling": "random_without_replacement",
+      "seed": 20261124,
+      "if_fewer_than_sample_size": "analyze_all"
+    }
+  },
+  "source_hashes": {
+    "ragqa/config.py": "2e3e05a302b9e2d9eedde78f97b1723524d48cd160cf928470806985a78cadb8",
+    "ragqa/env.py": "58155961ef9cb14a3ff45e35e5944c33161cceccf28f970a1777392113b62a01",
+    "ragqa/evaluation.py": "89167e9e590bd876c1686ab505d1d320359c6cb92b64e3702627054d440f4d96",
+    "ragqa/evidence.py": "78fe38a04713772d9c92593fc02ddd993422612442e248f814ddcb04f3251940",
+    "ragqa/final_authorization.py": "dc9eda7d1850b903579199a9b96535e53377a3dba421a41849ad4b0bc2e91d7b",
+    "ragqa/final_datasets.py": "aa9c0f7727087ab1b36862610bbc2687bf05f409f9a8dc255ffea2016b7d6315",
+    "ragqa/final_evidence.py": "aa969d22adc04a795ac044f7702e5574f6fc16b7a66e1491a7d1606575146c7a",
+    "ragqa/final_evidence_exports.py": "9772a2d6144824f6b335f1a8ee23ca177a3a81779c848cd42c9a471b834d2f59",
+    "ragqa/final_exports.py": "f4d690120b1a8c62ec2832a0bd867c6edfc829d68cb0048f77d027929436518f",
+    "ragqa/final_statistics.py": "0b2ef98ae7120671d0d87b51a63dfbdfba8412d7d179af94defcc46795a5e22b",
+    "ragqa/generators/context.py": "aa28d5cc5fe5d0aa2b30fc7c6c885829b99000c3b96b1a1f163c82e253ce6069",
+    "ragqa/generators/flan_t5.py": "8ae6f3192653600a5e43f07ad658cac9e4a564a437b780c4a9202258c9536731",
+    "ragqa/generators/prompts.py": "a68f5f3d95e745cc7b501406cbc7e776a51f1b309ec2e8901fd2f1d1e257d97b",
+    "ragqa/generators/shared_model.py": "65ec2800b2a5bbc57426294e3136ed0531a92226a3eebe12033aba8c4a771b37",
+    "ragqa/interface.py": "537f6e1e1cc917f9fc51e6da05b62ea716246f3178abec84e049cc91c63adccc",
+    "ragqa/metrics.py": "0f0277b31a8db24e3906aed96a8e699ecab553c2fb5160d0c0cc39caf92d21cf",
+    "ragqa/schema.py": "403ca6c8df10cfe129454916d1b8c49368e466aecaf78299b2473196fdc97742",
+    "ragqa/statistical_analysis.py": "34f81485afbc9e321d7177541598574365c509f1aa65f680b82180d40bed42b6",
+    "requirements-lock-windows-batool.txt": "9f03da519733262e09ea2493508189e32c2fe56a88bc6e2aa51f5691ff58dd66",
+    "scripts/experiments/g10_final_evaluation/final_comparison_protocol.json": "9d48e615535c807898ea3f5c208c6dd38d6f7baa85dfbb1b0d981474925f52b7",
+    "scripts/experiments/g10_final_evaluation/final_system_registry.json": "a0528d7d2a51d4a5c9a93544e5bd05e52e34e323ab33185fb5b27bc4e622b4f9",
+    "scripts/experiments/g10_final_evaluation/run_final_evaluation.py": "d915451f739a8aa5e64cab1bbe5686c46a3aa2071ecdf9c28284f228b474096f",
+    "scripts/experiments/g10_final_evaluation/build_final_freeze.py": "f8c279cf2a21a90db7d2baad4868aa1cdf2d157870e2ac1e7b307c3e87f39eaa"
+  },
+  "frozen_file_hashes": {
+    "C:\\rag\\scripts\\experiments\\g10_final_evaluation\\final_system_registry.json": "a0528d7d2a51d4a5c9a93544e5bd05e52e34e323ab33185fb5b27bc4e622b4f9",
+    "C:\\rag\\scripts\\experiments\\g10_final_evaluation\\final_comparison_protocol.json": "9d48e615535c807898ea3f5c208c6dd38d6f7baa85dfbb1b0d981474925f52b7",
+    "C:\\rag\\data\\splits\\retrieval_tune.txt": "6888b3ad208f9afc72fedc54bf736d21109fe1da8c8edc30ecdfe2110522cd54",
+    "C:\\rag\\data\\splits\\answer_tune.txt": "0154ceaf875160eb55629d187f6e086582163361802a86839798d5efa3e43e5e",
+    "C:\\rag\\data\\splits\\test.txt": "7e011ab92b3832bdedf2935cdf86c35060851b2f86674b9293ff9bb1d1da4336",
+    "C:\\rag\\data\\processed\\questions_dev.jsonl": "8d89e9d839769116e1fc70a7b05310dab53cde5c8051855b006703d67e817242",
+    "C:\\rag\\results\\retrieval\\export\\test\\test_chunks_n50_retrieved.jsonl": "41f6aacbc980f04db3ea1451c4c67bcb3b615223f66b43d9cf91696ff1672e1a",
+    "C:\\rag\\results\\retrieval\\export\\test\\test_retrieval_metrics.json": "52b7a739c9975964f3607b220d7926de216ac82771d2581c02081aa7e31c5dbc",
+    "C:\\rag\\results\\retrieval\\export\\test\\test_retrieval_metadata.json": "bbc2bcfb7520f57d6c5b5fc3298f838b760adfbdac60e1f003617307e42a9bcd",
+    "C:\\rag\\results\\retrieval\\export\\test\\test_BM25-50_passages.json": "8151d72a4d20b70015bb89c4b247fa07d15a5d60dbe12bca80f95610474aa11a",
+    "C:\\rag\\results\\retrieval\\export\\test\\test_Dense-50_passages.json": "c98016b7e45f215fee56a1a8c142a0f612373073152d94f0bbf95a46c64a4d8c",
+    "C:\\rag\\results\\retrieval\\export\\test\\test_RET05_passages.json": "f2bf6cfa56c9b80184447f0e5124efea93ea7ab26336dcf9210eb6c25e80dedc",
+    "C:\\rag\\data\\splits\\own.txt": "5927757064741adc2f4276cf02b451e86765c423a7bc78c934649917e3f689a0",
+    "C:\\rag\\data\\processed\\questions_own.jsonl": "769d74c91361ed4e2219d23adf4240c90c57de45a42960aca59443ae5df49ce8",
+    "C:\\rag\\results\\retrieval\\export\\own\\own_chunks_n50_retrieved.jsonl": "fa6ff50c11056d2627027216097bb638b6af90459d5201268d979b81034745be",
+    "C:\\rag\\results\\retrieval\\export\\own\\own_retrieval_metrics.json": "c57299917a363a87dd484bd798cca5b1d5e43e1e483d0943361e365c6421e47c",
+    "C:\\rag\\results\\retrieval\\export\\own\\own_retrieval_metadata.json": "a59c3e4a535d8947336f186b0391a227723724592280f085679719654623a1e0",
+    "C:\\rag\\results\\retrieval\\export\\own\\own_BM25-50_passages.json": "166aaa4694b763017ed0bf679e947e15983790a834dda6a48bb6f321d7e56982",
+    "C:\\rag\\results\\retrieval\\export\\own\\own_Dense-50_passages.json": "44327f3c76346629eb4441167c3dba9df46c3989f49a089738d3863ac1646378",
+    "C:\\rag\\results\\retrieval\\export\\own\\own_RET05_passages.json": "b3de527044f234d914d17990b43e3ec8c2e132b2287ec66618dc917ab55c9bd8"
+  },
+  "portable_export_hashes": {
+    "test": {
+      "split_ids_sha256": "abb3ccf703984ac927b040c797df08b08e48125cb8fca8e8bff5d064fbaef84d",
+      "metadata_lf_sha256": "3cf18e01c9209d9c2d587c91864a75c69a0153bf3441decee16f90c6ef2f6176",
+      "files": {
+        "test_chunks_n50_retrieved.jsonl": {
+          "lf_sha256": "2b7600dfdd3013e7bbd8e7877981575891ac3f825f4532bf5987bbdd73b383a7"
+        },
+        "test_retrieval_metrics.json": {
+          "lf_sha256": "632b2e79a50ec38b4bd06c9a149206cb5fc8a2c41aa8e14d00a1589ac2342327"
+        },
+        "test_BM25-50_passages.json": {
+          "lf_sha256": "b48db1557f0366c21bc88c90ccc7e5aabf89e000d56b1a6097d90f7625700431",
+          "canonical_sha256": "e54ef36668dcbd95cc2ae48026a3488492ff7e2cdce4d3119b4c8aca4172dbae"
+        },
+        "test_Dense-50_passages.json": {
+          "lf_sha256": "ef5e8aa9debad02c4c7f46888f3ab17fc73a1315c2303e46f3da4e86bd68589c",
+          "canonical_sha256": "6e7487f41d86b42baa388c98673e5b864bddb53fd7e281eaafb0f2dff23e2e70"
+        },
+        "test_RET05_passages.json": {
+          "lf_sha256": "06f66c05f71377549e1ef185950b31bc554172ff2fda05741676cf520992a0aa",
+          "canonical_sha256": "ff7057ac550672f17765a0219f70b2a375186144e1ba115604ca4d2823aba504"
+        }
+      }
+    },
+    "own": {
+      "split_ids_sha256": "fb8cae2dbee02c1c5ba211f46e0d05a45d1336d64ee9f3b477590ae51b98826c",
+      "metadata_lf_sha256": "a33087d9be7579bc0424af0b55bb45031f9b15a9d4723967c1615c30d561341a",
+      "files": {
+        "own_chunks_n50_retrieved.jsonl": {
+          "lf_sha256": "b1adbe85aad79afbc359655fb1e991d31b17919cdc808a91f0c1b4975f60d87d"
+        },
+        "own_retrieval_metrics.json": {
+          "lf_sha256": "7bee4f7c717581054e961f34f528b5823cb55dc7242f0540f42a7fdbbbe36c46"
+        },
+        "own_BM25-50_passages.json": {
+          "lf_sha256": "25f6a39a7272ee189e352efe961eaea55b2e8d200c945130f0e0920bde4061e4",
+          "canonical_sha256": "a4682800f638fe362c9ac5e65974c5207722d8ca81b3c51314b1775055e395b6"
+        },
+        "own_Dense-50_passages.json": {
+          "lf_sha256": "f45bdddcf35506f44892562c418bd9da789ac68ee90862e10c26075105c131bb",
+          "canonical_sha256": "d9a07e1cf0a246c6f6ba64af08cce822729b6db22cea02526229f1ebe7182a65"
+        },
+        "own_RET05_passages.json": {
+          "lf_sha256": "b2a3642ad043d36cc7635fb4f0958eb943a2e0eecf1da7801bca0fe0f374ae12",
+          "canonical_sha256": "2b13a023c48b9d406b446e509ff8d022704435deef8a61dc80de01ad2c085b60"
+        }
+      }
+    }
+  },
+  "custom_corpus_frozen": true,
+  "holm_family_definition_confirmed": true,
+  "retrieval_authorization_reference": "D28",
+  "held_out_test_permitted": true,
+  "post_test_tuning_permitted": false,
+  "joint_approval_required": true
+}
