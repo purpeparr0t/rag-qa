@@ -1,0 +1,13 @@
+quality_test: Answer quality on SQuAD (500 questions). System IDs defined in tables.md.
+
+quality_own: Answer quality on Custom corpus (51 questions). System IDs defined in tables.md.
+
+coverage: Annotated evidence coverage before and after context construction for S05.
+
+conditional_f1: Conditional mean F1 for S05; descriptive association, not causal effect.
+
+evidence_loss: Evidence disposition for S05. No token-budget evidence losses were recorded.
+
+paired_f1_test: Paired mean F1 differences with nominal 95% question-level bootstrap intervals; Holm-adjusted p-values in tables.md.
+
+paired_f1_own: Paired mean F1 differences with nominal 95% question-level bootstrap intervals; Holm-adjusted p-values in tables.md.
