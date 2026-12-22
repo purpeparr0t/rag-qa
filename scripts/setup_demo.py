@@ -3,7 +3,7 @@
     python scripts/setup_demo.py
 
 Needs internet once. Downloads SQuAD v1.1 and the two models (about 1.1 GB), builds the
-50-word chunk files, and restores the chunk vectors shipped in data/demo_cache/, so the
+chunk files, and restores the chunk vectors shipped in data/demo_cache/, so the
 61,546 SQuAD chunks do not have to be encoded again. Safe to run more than once.
 Then start the demo with:  python scripts/demo.py --generator flan-t5
 """
@@ -65,14 +65,10 @@ def main() -> int:
     print("[1/4] SQuAD v1.1", flush=True)
     download_squad(config.DATA_RAW)
 
-    print("[2/4] Documents and 50-word chunks", flush=True)
+    print("[2/4] Documents and chunks", flush=True)
     for script in ("prepare_squad.py", "prepare_own.py"):
-        # stats files are tracked in git and cover all chunk sizes, so keep them unchanged
-        saved = {p: p.read_bytes() for p in config.DATA_PROCESSED.glob("stats*.json")}
-        subprocess.run([sys.executable, str(ROOT / "scripts" / script), "--chunk-sizes", "50"],
-                       check=True, cwd=ROOT)
-        for p, content in saved.items():
-            p.write_bytes(content)
+        # all chunk sizes: the demo searches the own documents only if every size is there
+        subprocess.run([sys.executable, str(ROOT / "scripts" / script)], check=True, cwd=ROOT)
     restore_vectors(config.DATA_PROCESSED)
 
     print("[3/4] Models (first time: about 1.1 GB)", flush=True)

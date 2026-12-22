@@ -49,8 +49,8 @@ repeat the `source` and `export` lines first.
 The browser opens at http://127.0.0.1:7860. Click one of the six example buttons or type a question.
 The first answer is slower because the model loads. Keep the terminal open, and press Ctrl+C to stop.
 The examples and what each one shows are described in `docs/DEMO_SCRIPT.md`.
-Only the default chunk size (50 words) is prepared; the other sizes in Settings need
-`python scripts/prepare_squad.py` and `python scripts/prepare_own.py`, then up to an hour of encoding.
+Vectors are included for the default chunk size (50 words). Choosing 100 or 150 words in Settings with
+the hybrid or dense retriever first encodes all chunks, which can take up to an hour.
 
 ## Development setup (Python 3.14)
 
